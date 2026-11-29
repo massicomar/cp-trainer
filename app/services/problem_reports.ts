@@ -15,6 +15,12 @@ export type ReportTarget =
       /** What was asked: n, complexity, options… */
       params: Record<string, unknown>
     }
+  | {
+      type: 'card'
+      /** A lesson (units/<subject>/<name>.json) and one of its cards. */
+      unitId: string
+      cardKey: string
+    }
 
 /**
  * A "new issue" link on the content repo, pre-filled through the issue form
@@ -29,6 +35,11 @@ export function problemReportUrl(target: ReportTarget, repoUrl = contentConfig.r
     query.set('title', `Report: ${problemId}${layer ? ` (${layer})` : ''}`)
     query.set('problem', problemId)
     if (layer) query.set('layer', layer)
+  } else if (target.type === 'card') {
+    const [subject, name] = target.unitId.split('.')
+    query.set('title', `Report: lesson ${target.unitId} (${target.cardKey})`)
+    query.set('problem', `units/${subject}/${name}.json`)
+    query.set('layer', `card ${target.cardKey}`)
   } else {
     const asked = Object.entries(target.params)
       .map(([key, value]) => `${key} = ${Array.isArray(value) ? value.join(', ') : value}`)

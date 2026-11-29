@@ -1,8 +1,9 @@
 @layouts.main({ title: t('messages.home.pageTitle') })
   {{--
-    The account home (plan §12.1, canvas row G). Lecciones and Clase rápida
-    arrive in L3 and L4; until then their cards say "soon". Custom starts the
-    last selection in one tap; its panel has every option (§12.7).
+    The account home (plan §12.1, canvas row G). Lecciones lists the lines
+    that have lessons (L3; the map comes in L4). Clase rápida arrives in L4;
+    until then its card says "soon". Custom starts the last selection in one
+    tap; its panel has every option (§12.7).
   --}}
   @let(drillMode = current.drillsOnly ? 'only' : current.includeDrills ? 'mixed' : 'off')
   <div class="page-head">
@@ -14,15 +15,38 @@
   @end
 
   <div class="modes">
-    @each(mode in ['lessons', 'quick'])
-      <section class="mode mode--{{ mode }}" aria-labelledby="mode-{{ mode }}">
-        <div class="mode__head">
-          <h2 class="mode__kicker" id="mode-{{ mode }}">{{ t(`messages.home.${mode}.title`) }}</h2>
+    <section class="mode mode--lessons" aria-labelledby="mode-lessons">
+      <div class="mode__head">
+        <h2 class="mode__kicker" id="mode-lessons">{{ t('messages.home.lessons.title') }}</h2>
+        @if(!lines.length)
           <span class="badge">{{ t('messages.home.soon') }}</span>
-        </div>
-        <p class="mode__body">{{ t(`messages.home.${mode}.body`) }}</p>
-      </section>
-    @end
+        @end
+      </div>
+      @if(lines.length)
+        <p class="mode__body">{{ t('messages.home.lessons.body') }}</p>
+        <ul class="mode__lines">
+          @each(entry in lines)
+            @let(l = line(entry.subject.id))
+            <li>
+              <a class="mode__line line--{{ l.id }}" href="/aprender/{{ entry.subject.id }}">
+                <span class="line-badge" aria-hidden="true">{{ l.code }}</span>
+                <span class="mode__line-name" lang="en">{{ entry.subject.name }}</span>
+                <small>{{ t('messages.home.lessons.progress', { done: entry.learned, total: entry.total }) }}</small>
+              </a>
+            </li>
+          @end
+        </ul>
+      @else
+        <p class="mode__body">{{ t('messages.home.lessons.none') }}</p>
+      @end
+    </section>
+    <section class="mode mode--quick" aria-labelledby="mode-quick">
+      <div class="mode__head">
+        <h2 class="mode__kicker" id="mode-quick">{{ t('messages.home.quick.title') }}</h2>
+        <span class="badge">{{ t('messages.home.soon') }}</span>
+      </div>
+      <p class="mode__body">{{ t('messages.home.quick.body') }}</p>
+    </section>
   </div>
 
   <section class="custom" aria-labelledby="custom-title">

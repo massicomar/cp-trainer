@@ -6,6 +6,8 @@ import type { OptionRole } from '#types/play'
 export interface QuestionOption {
   id: string
   text: string
+  /** Spanish text (extra layers of problems with a full `es`, D-116). */
+  textEs?: string
   /** Authored note shown after picking this option (extra layers only). */
   why?: string
   whyEs?: string
@@ -15,6 +17,8 @@ export interface QuestionOption {
 export interface Question {
   layer: Layer
   prompt: string
+  /** Spanish prompt of an extra layer (D-116); generated layers translate theirs in the view. */
+  promptEs: string | null
   options: QuestionOption[]
   /** The expected answer, named in the "works, but…" feedback for overkill picks. */
   expected: QuestionOption
@@ -32,7 +36,15 @@ export interface QuestionContext {
   seed: string
   /** What the player picked on this problem's subject layer; null if not asked or given up. */
   subjectAnswer?: string | null
+  /**
+   * A lesson's apply step: the technique options are only these (learned on
+   * the line + the lesson's own), see `applyTechniqueOptions`.
+   */
+  techniques?: string[] | null
 }
+
+/** A one-option apply question with nothing else to ask is filled up to this many. */
+export const APPLY_FILLED_OPTIONS = 3
 
 /** Wrong options next to the expected technique (4 options in total). */
 export const WRONG_TECHNIQUES = 3
@@ -54,20 +66,33 @@ export const ESCAPE_HATCH_CHANCE = 1 / 3
  *   working in, plus distractors (see `techniqueQuestion`), shuffled.
  * - Layers 3+ (authored): asked when the problem's intended subject is part
  *   of the session (or is hidden, as for distractors). Options shuffled.
+ *
+ * In a lesson's apply step (`techniques` given), the technique options are
+ * limited, and a technique question left with one option is skipped (D-115).
  */
 export default class QuestionBuilder {
   /**
    * The layers this session asks for a problem, in order.
    */
-  steps(bundle: ProblemBundle, sessionSubjects: string[], taxonomy: Taxonomy): Layer[] {
+  steps(
+    bundle: ProblemBundle,
+    sessionSubjects: string[],
+    taxonomy: Taxonomy,
+    techniques: string[] | null = null
+  ): Layer[] {
     const intended = intendedSubject(bundle)
     const intendedHidden = taxonomy.subjectById.get(intended)?.hidden ?? false
     const askSubject = sessionSubjects.length >= 2
     const askExtra = sessionSubjects.includes(intended) || intendedHidden
+    const hasExtra = askExtra && bundle.layers.some((l) => !GENERATED.includes(l.kind))
+    const askTechnique =
+      !techniques ||
+      !hasExtra ||
+      applyTechniqueOptions(bundle, taxonomy, techniques, true).length > 1
 
     return bundle.layers.filter((layer) => {
       if (layer.kind === 'subject') return askSubject
-      if (layer.kind === 'technique') return true
+      if (layer.kind === 'technique') return askTechnique
       return askExtra
     })
   }
@@ -133,6 +158,7 @@ export default class QuestionBuilder {
     return {
       layer,
       prompt: layer.prompt,
+      promptEs: null,
       options,
       expected:
         options.find((o) => o.id === intended) ?? options.find((o) => o.role === 'correct')!,
@@ -154,6 +180,10 @@ export default class QuestionBuilder {
    */
   protected techniqueQuestion(layer: Layer, context: QuestionContext): Question {
     const { bundle, taxonomy } = context
+    if (context.techniques) {
+      const limited = applyTechniqueOptions(bundle, taxonomy, context.techniques, false)
+      if (limited.length > 1) return this.limitedTechniqueQuestion(layer, context, limited)
+    }
     const random = seededRandom(context.seed)
     const roles = rolesOf(bundle, 'technique')
     const subjectId = this.techniqueSubject(context)
@@ -196,8 +226,37 @@ export default class QuestionBuilder {
     return {
       layer,
       prompt: layer.prompt,
+      promptEs: null,
       options: shuffle([expectedOption, ...overkill.map(option), ...wrong.map(option)], random),
       expected: expectedOption,
+      explanation: layer.explanationMd,
+      explanationEs: layer.explanationEs,
+    }
+  }
+
+  /**
+   * The apply step's technique question: only the given techniques, shuffled
+   * the same way as the round's.
+   */
+  protected limitedTechniqueQuestion(
+    layer: Layer,
+    { bundle, taxonomy, seed }: QuestionContext,
+    ids: string[]
+  ): Question {
+    const random = seededRandom(seed)
+    const roles = rolesOf(bundle, 'technique')
+    const options = ids.map((id) => ({
+      id,
+      text: taxonomy.techniqueById.get(id)?.name ?? id,
+      role: optionRole(roles.get(id)),
+    }))
+    const intended = bundle.answers.find((a) => a.kind === 'technique' && a.role === 'intended')!
+    return {
+      layer,
+      prompt: layer.prompt,
+      promptEs: null,
+      options: shuffle(options, random),
+      expected: options.find((o) => o.id === intended.id)!,
       explanation: layer.explanationMd,
       explanationEs: layer.explanationEs,
     }
@@ -208,6 +267,7 @@ export default class QuestionBuilder {
     const options = (layer.options ?? []).map((o) => ({
       id: o.id,
       text: o.text,
+      textEs: o.textEs,
       why: o.why,
       whyEs: o.whyEs,
       role: (layer.accepted.includes(o.id) ? 'correct' : 'wrong') as OptionRole,
@@ -215,12 +275,37 @@ export default class QuestionBuilder {
     return {
       layer,
       prompt: layer.prompt,
+      promptEs: layer.promptEs,
       options: shuffle(options, random),
       expected: options.find((o) => o.role === 'correct')!,
       explanation: layer.explanationMd,
       explanationEs: layer.explanationEs,
     }
   }
+}
+
+const GENERATED = ['subject', 'technique']
+
+/**
+ * The technique options of a lesson's apply step (plan §12.5): the given ones
+ * (learned on the line + the lesson's own) and the expected technique.
+ * Unless `bare`, a single option on a problem with no extra layer to ask
+ * instead is filled with the problem's own `distractors` (D-115).
+ */
+export function applyTechniqueOptions(
+  bundle: ProblemBundle,
+  taxonomy: Taxonomy,
+  techniques: string[],
+  bare: boolean
+): string[] {
+  const intended = bundle.answers.find((a) => a.kind === 'technique' && a.role === 'intended')!
+  const ids = unique([...techniques, intended.id]).filter((id) => taxonomy.techniqueById.has(id))
+  if (bare || ids.length > 1) return ids
+  for (const id of bundle.problem.distractors) {
+    if (ids.length >= APPLY_FILLED_OPTIONS) break
+    if (taxonomy.techniqueById.has(id) && !ids.includes(id)) ids.push(id)
+  }
+  return ids
 }
 
 export function intendedSubject(bundle: ProblemBundle) {

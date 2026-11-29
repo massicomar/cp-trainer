@@ -35,7 +35,7 @@ The content commands read `CONTENT_DIR`, which defaults to the sibling checkout 
 
 **Accounts:** with `AUTH_DEV_LOGIN=true` in `.env`, `/entrar` has a "Sign in without GitHub" form (any username), so you can try the account home and Custom without a GitHub OAuth app. GitHub sign-in needs `GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET` (`docs/deploy.md` §8).
 
-Sessions only use `ready` problems. To play drafts too, set `CONTENT_INCLUDE_DRAFTS=true` in `.env` to play them anyway (drafts show a "Draft" badge).
+Sessions only use `ready` problems, and Lecciones only `ready` lessons. To play drafts too, set `CONTENT_INCLUDE_DRAFTS=true` in `.env` (drafts show a "Draft" badge). Signed in, the lessons of a line are at `/aprender/<subject>` (DP básico: `/aprender/dp`).
 
 ### Where things are
 
@@ -48,12 +48,15 @@ Sessions only use `ready` problems. To play drafts too, set `CONTENT_INCLUDE_DRA
 | `app/services/lesson_flow.ts`          | the lesson state machine: answer, give up, skip, continue, summary                               |
 | `app/services/drill_builder.ts`        | quick questions (drills): Big O cases, the arithmetic behind them, algorithm drills              |
 | `app/services/drill_planner.ts`        | where drills go in a lesson and which kind each one is                                           |
+| `app/services/unit_lessons.ts`         | Lecciones: the lines, where a player stands on each lesson, starting one                         |
+| `app/services/diagram_steps.ts`        | diagram cards: `dp-1d` / `dp-2d` / `frames` data → the steps and their texts                     |
+| `app/services/lesson_text.ts`          | a lesson's Markdown subset → HTML (with KaTeX)                                                   |
 | `app/services/statement_extractors.ts` | judge pages → statement, title, constraints (`/contribute`, `content:fetch-statements`)          |
 | `app/middleware/player_middleware.ts`  | who plays: the account's player when signed in, else the signed `pid` cookie                     |
 | `app/services/accounts.ts`             | GitHub / dev sign-in, claiming and merging the anonymous history, deleting an account            |
 | `resources/views/partials/play.edge`   | the lesson area that HTMX swaps after every action                                               |
 | `app/services/problem_draft.ts`        | `/contribute`: form → problem file, with CI's checks                                             |
-| `app/services/content_rules.ts`        | URL allowlist + leak lint, copied from the content repo's validator (keep in sync)               |
+| `app/services/content_rules.ts`        | URL allowlist + leak lint (English and Spanish), copied from the content repo's validator        |
 | `resources/lang/{en,es}/messages.json` | every UI string; problem content is English, with Spanish explanations when the content has them |
 
 The UI is translated (English / Spanish, header switch or browser language) and has a System / Light / Dark theme switch. Both are cookies, not player data.

@@ -3,6 +3,7 @@ import type { HttpContext } from '@adonisjs/core/http'
 import { DRILLS_ONLY_SIZE } from '#services/drill_planner'
 import { LESSON_SIZE } from '#services/lesson_planner'
 import SessionSelection, { type TechniqueChoice } from '#services/session_selection'
+import UnitLessons from '#services/unit_lessons'
 import type Subject from '#models/subject'
 import { DRILL_KINDS } from '#types/drills'
 import { TIERS, type Selection } from '#types/play'
@@ -22,7 +23,10 @@ export const MODULES = [
  */
 @inject()
 export default class HomeController {
-  constructor(protected selection: SessionSelection) {}
+  constructor(
+    protected selection: SessionSelection,
+    protected units: UnitLessons
+  ) {}
 
   async show(ctx: HttpContext) {
     return ctx.currentUser ? this.accountHome(ctx) : this.setup(ctx)
@@ -74,15 +78,17 @@ export default class HomeController {
   }
 
   /**
-   * The account home (plan §12.1): Lecciones and Clase rápida are still to
-   * come; Custom starts the last selection in one tap, or opens its panel
-   * with every option. A "Change selection" link opens the panel prefilled.
+   * The account home (plan §12.1): Lecciones lists the lines that have
+   * lessons (the map is L4); Clase rápida is still to come; Custom starts the
+   * last selection in one tap, or opens its panel with every option. A
+   * "Change selection" link opens the panel prefilled.
    */
   protected async accountHome({ request, view, player, i18n, session }: HttpContext) {
-    const [subjects, choices, perSubject] = await Promise.all([
+    const [subjects, choices, perSubject, lines] = await Promise.all([
       this.selection.visibleSubjects(),
       this.selection.techniqueChoices(),
       this.selection.countBySubject(TIERS),
+      this.units.lines(player?.id ?? null),
     ])
     const visibleIds = subjects.map((s) => s.id)
 
@@ -103,6 +109,7 @@ export default class HomeController {
 
     return view.render('pages/account_home', {
       ...(await this.countState(current, choices)),
+      lines,
       subjects,
       tiers: TIERS,
       drillKinds: DRILL_KINDS,

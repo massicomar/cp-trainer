@@ -210,6 +210,87 @@ test.group('QuestionBuilder', (group) => {
   })
 })
 
+test.group('QuestionBuilder · a lesson’s apply step', (group) => {
+  const builder = new QuestionBuilder()
+  let taxonomy: Taxonomy
+  let bundles: Map<string, ProblemBundle>
+
+  group.setup(async () => {
+    const truncate = await testUtils.db().truncate()
+    await syncFixtureContent()
+    const catalog = new Catalog()
+    taxonomy = await catalog.taxonomy()
+    bundles = await catalog.bundles(['fx-coins', 'fx-bfs'])
+    return truncate
+  })
+
+  const technique = (problemId: string, techniques: string[], seed = 'seed') => {
+    const bundle = bundles.get(problemId)!
+    return builder.build(
+      bundle.layers.find((l) => l.kind === 'technique')!,
+      {
+        bundle,
+        taxonomy,
+        sessionSubjects: [problemId === 'fx-bfs' ? 'graphs' : 'dp'],
+        seed,
+        techniques,
+      }
+    )
+  }
+
+  test('skips a one-option technique question when there are extra layers (D-115)', ({
+    assert,
+  }) => {
+    const coins = bundles.get('fx-coins')!
+    const keys = (techniques: string[] | null) =>
+      builder.steps(coins, ['dp'], taxonomy, techniques).map((l) => l.kind)
+
+    assert.deepEqual(keys(['dp.coin-change']), ['dp-state', 'dp-transition'])
+    assert.deepEqual(keys(['dp.linear', 'dp.coin-change']), [
+      'technique',
+      'dp-state',
+      'dp-transition',
+    ])
+    assert.deepEqual(keys(null), ['technique', 'dp-state', 'dp-transition'])
+  })
+
+  test('offers only the given techniques, shuffled, graded by the problem’s roles', ({
+    assert,
+  }) => {
+    const question = technique('fx-coins', ['dp.linear', 'dp.coin-change'])
+
+    assert.sameMembers(
+      question.options.map((o) => `${o.id} ${o.role}`),
+      // fx-coins accepts dp.linear too.
+      ['dp.coin-change correct', 'dp.linear correct']
+    )
+    assert.equal(question.expected.id, 'dp.coin-change')
+    const orders = new Set(
+      SEEDS.slice(0, 20).map((seed) =>
+        technique('fx-coins', ['dp.linear', 'dp.coin-change'], seed)
+          .options.map((o) => o.id)
+          .join()
+      )
+    )
+    assert.equal(orders.size, 2)
+  })
+
+  test('with no extra layer, one option is filled with the problem’s distractors', ({ assert }) => {
+    const bfs = bundles.get('fx-bfs')!
+    assert.deepEqual(
+      builder.steps(bfs, ['graphs'], taxonomy, ['graphs.bfs']).map((l) => l.kind),
+      ['technique']
+    )
+
+    const question = technique('fx-bfs', ['graphs.bfs'])
+
+    assert.sameMembers(
+      question.options.map((o) => `${o.id} ${o.role}`),
+      ['graphs.bfs correct', 'dp.linear wrong']
+    )
+  })
+})
+
 test.group('AnswerGrader', (group) => {
   const builder = new QuestionBuilder()
   const grader = new AnswerGrader()

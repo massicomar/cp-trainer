@@ -30,6 +30,42 @@ export class AttemptSchema extends BaseModel {
   declare problemId: string
 }
 
+export class CardAttemptSchema extends BaseModel {
+  static $columns = ['cardKey', 'chosen', 'createdAt', 'id', 'itemIndex', 'lessonId', 'msTaken', 'outcome', 'playerId', 'unitId'] as const
+  $columns = CardAttemptSchema.$columns
+  @column()
+  declare cardKey: string
+  @column()
+  declare chosen: string | null
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare itemIndex: number
+  @column()
+  declare lessonId: number
+  @column()
+  declare msTaken: number | null
+  @column()
+  declare outcome: string
+  @column()
+  declare playerId: string
+  @column()
+  declare unitId: string
+}
+
+export class CourseSchema extends BaseModel {
+  static $columns = ['deprecated', 'sections', 'subjectId'] as const
+  $columns = CourseSchema.$columns
+  @column()
+  declare deprecated: boolean
+  @column()
+  declare sections: any
+  @column({ isPrimary: true })
+  declare subjectId: string
+}
+
 export class DrillAttemptSchema extends BaseModel {
   static $columns = ['answer', 'chosen', 'createdAt', 'drillItemId', 'id', 'itemIndex', 'kind', 'lessonId', 'msTaken', 'outcome', 'params', 'playerId'] as const
   $columns = DrillAttemptSchema.$columns
@@ -75,7 +111,7 @@ export class DrillItemSchema extends BaseModel {
 }
 
 export class LayerSchema extends BaseModel {
-  static $columns = ['accepted', 'deprecated', 'explanationEs', 'explanationMd', 'id', 'kind', 'options', 'position', 'problemId', 'prompt'] as const
+  static $columns = ['accepted', 'deprecated', 'explanationEs', 'explanationMd', 'id', 'kind', 'options', 'position', 'problemId', 'prompt', 'promptEs'] as const
   $columns = LayerSchema.$columns
   @column()
   declare accepted: any
@@ -97,10 +133,12 @@ export class LayerSchema extends BaseModel {
   declare problemId: string
   @column()
   declare prompt: string
+  @column()
+  declare promptEs: string | null
 }
 
 export class LessonSchema extends BaseModel {
-  static $columns = ['createdAt', 'cursorItem', 'cursorLayer', 'drillKinds', 'drillsOnly', 'finishedAt', 'id', 'includeCommunity', 'includeDrills', 'items', 'layerStartedAt', 'playerId', 'problemIds', 'status', 'subjectIds', 'techniqueIds', 'tiers'] as const
+  static $columns = ['createdAt', 'cursorItem', 'cursorLayer', 'drillKinds', 'drillsOnly', 'finishedAt', 'id', 'includeCommunity', 'includeDrills', 'items', 'layerStartedAt', 'mode', 'playerId', 'problemIds', 'status', 'subjectIds', 'techniqueIds', 'tiers', 'unitId'] as const
   $columns = LessonSchema.$columns
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
@@ -125,6 +163,8 @@ export class LessonSchema extends BaseModel {
   @column.dateTime()
   declare layerStartedAt: DateTime
   @column()
+  declare mode: string
+  @column()
   declare playerId: string
   @column()
   declare problemIds: any
@@ -136,6 +176,8 @@ export class LessonSchema extends BaseModel {
   declare techniqueIds: any | null
   @column()
   declare tiers: any
+  @column()
+  declare unitId: string | null
 }
 
 export class PlayerSchema extends BaseModel {
@@ -180,7 +222,7 @@ export class ProblemSubjectSchema extends BaseModel {
 }
 
 export class ProblemSchema extends BaseModel {
-  static $columns = ['author', 'collection', 'constraintsText', 'constraintsVerified', 'contentHash', 'deprecated', 'difficultyScale', 'difficultyValue', 'distractors', 'explanationEs', 'explanationMd', 'id', 'pairWith', 'source', 'sourcePath', 'status', 'summaryMd', 'syncedAt', 'tier', 'title', 'traps', 'trapsEs', 'url'] as const
+  static $columns = ['author', 'collection', 'constraintsText', 'constraintsVerified', 'contentHash', 'deprecated', 'difficultyScale', 'difficultyValue', 'distractors', 'explanationEs', 'explanationMd', 'id', 'pairWith', 'source', 'sourcePath', 'status', 'summaryEs', 'summaryMd', 'syncedAt', 'tier', 'title', 'traps', 'trapsEs', 'url'] as const
   $columns = ProblemSchema.$columns
   @column()
   declare author: string
@@ -214,6 +256,8 @@ export class ProblemSchema extends BaseModel {
   declare sourcePath: string
   @column()
   declare status: string
+  @column()
+  declare summaryEs: string | null
   @column()
   declare summaryMd: string
   @column.dateTime()
@@ -260,6 +304,31 @@ export class TechniqueSchema extends BaseModel {
   declare position: number
   @column()
   declare subjectId: string
+}
+
+export class UnitSchema extends BaseModel {
+  static $columns = ['author', 'cards', 'contentHash', 'deprecated', 'id', 'position', 'sectionId', 'status', 'subjectId', 'techniqueIds'] as const
+  $columns = UnitSchema.$columns
+  @column()
+  declare author: string
+  @column()
+  declare cards: any
+  @column()
+  declare contentHash: string
+  @column()
+  declare deprecated: boolean
+  @column({ isPrimary: true })
+  declare id: string
+  @column()
+  declare position: number
+  @column()
+  declare sectionId: string
+  @column()
+  declare status: string
+  @column()
+  declare subjectId: string
+  @column()
+  declare techniqueIds: any
 }
 
 export class UserSchema extends BaseModel {

@@ -23,11 +23,13 @@ export default class ContentValidate extends BaseCommand {
       return
     }
 
-    const { taxonomy, problems } = result.content
+    const { taxonomy, problems, units, courses } = result.content
     const ready = problems.filter(({ problem }) => problem.status === 'ready').length
+    const readyUnits = units.filter(({ unit }) => unit.status === 'ready').length
     this.logger.success(
       `${root}: ${taxonomy.subjects.length} subjects, ${problems.length} problems ` +
-        `(${ready} ready, ${problems.length - ready} draft)`
+        `(${ready} ready, ${problems.length - ready} draft), ${units.length} units ` +
+        `(${readyUnits} ready, ${units.length - readyUnits} draft) in ${courses.length} courses`
     )
   }
 }

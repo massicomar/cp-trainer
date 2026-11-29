@@ -91,7 +91,8 @@
     "continue": "Continuar",
     "nextProblem": "Siguiente problema",
     "seeResults": "Ver resultados",
-    "report": "Reportar un problema"
+    "report": "Reportar un problema",
+    "finish": "Terminar lección"
   },
   "drills": {
     "label": "Pregunta rápida",
@@ -342,7 +343,9 @@
     "soon": "Pronto",
     "lessons": {
       "title": "Lecciones",
-      "body": "Una categoría a la vez: una explicación, preguntas sobre ella y después problemas."
+      "body": "Una categoría a la vez: una explicación, preguntas sobre ella y después problemas. Elige una línea:",
+      "progress": "{done} de {total} aprendidas",
+      "none": "Una categoría a la vez: una explicación, preguntas sobre ella y después problemas."
     },
     "quick": {
       "title": "Clase rápida",
@@ -383,5 +386,92 @@
       "drillsOnly": "Solo preguntas cortas · {size} por ronda",
       "singleTechnique": "Un solo subtema ({name}): la pregunta de técnica va a ser obvia. Los problemas de DP igual preguntan el estado y la transición."
     }
+  },
+  "learn": {
+    "kicker": "Lecciones",
+    "progress": "{done} de {total} aprendidas",
+    "intro": "El orden es una sugerencia: puedes empezar por cualquier estación.",
+    "states": {
+      "new": "Sin visitar",
+      "started": "En curso",
+      "learned": "Aprendida"
+    },
+    "start": "Empezar",
+    "resume": "Seguir",
+    "repeat": "Repetir",
+    "counts": "{questions, plural, one {# pregunta} other {# preguntas}} · {problems, plural, one {# problema} other {# problemas}}",
+    "countsNoProblems": "{questions, plural, one {# pregunta} other {# preguntas}}",
+    "draft": "Borrador",
+    "station": "Estación {number}",
+    "home": "Volver al inicio"
+  },
+  "lesson": {
+    "pageTitle": "Lección",
+    "eyebrow": {
+      "idea": "Idea",
+      "diagram": "Diagrama",
+      "question": "Pregunta",
+      "slots": "Ubica las piezas",
+      "drill": "Pregunta rápida · Complejidad",
+      "signals": "Señales",
+      "recap": "Resumen",
+      "review": "Repaso"
+    },
+    "applyOf": "Aplica · Problema {number} de {count}",
+    "reviewIntro": "Vuelven las preguntas que fallaste, en otro orden, hasta que salgan bien.",
+    "back": "Volver",
+    "diagram": {
+      "back": "Anterior",
+      "next": "Siguiente",
+      "restart": "Reiniciar",
+      "play": "Reproducir",
+      "pause": "Pausa",
+      "stepOf": "Paso {number} de {count}"
+    },
+    "slots": {
+      "hint": "{leftOver, plural, =0 {Toca una pieza y luego la casilla donde va.} one {Toca una pieza y luego la casilla donde va. Una pieza no va en ninguna.} other {Toca una pieza y luego la casilla donde va. # piezas no van en ninguna.}}",
+      "hintNoJs": "{leftOver, plural, =0 {Elige la pieza de cada casilla.} one {Elige la pieza de cada casilla. Una pieza no va en ninguna.} other {Elige la pieza de cada casilla. # piezas no van en ninguna.}}",
+      "choose": "Elige una pieza…",
+      "empty": "Vacía",
+      "pieces": "Piezas",
+      "check": "Comprobar",
+      "placed": "{chip} está en {slot}.",
+      "returned": "{chip} volvió con las piezas.",
+      "right": "Bien",
+      "goesHere": "Va aquí",
+      "leftOut": "{count, plural, one {No va en ninguna:} other {No van en ninguna:}}",
+      "wrong": "No exactamente. Arriba están marcadas las piezas correctas.",
+      "gaveUp": "Arriba están marcadas las piezas correctas."
+    }
+  },
+  "unitSummary": {
+    "pageTitle": "Lección terminada",
+    "kicker": "Lección terminada",
+    "learned": "Estación aprendida",
+    "firstTry": "{right} de {total} preguntas bien a la primera.",
+    "reviewed": "{count, plural, one {# volvió al final hasta que salió bien.} other {# volvieron al final hasta que salieron bien.}}",
+    "problems": "Aplica",
+    "next": "Siguiente estación",
+    "line": "Volver a la línea",
+    "repeat": "Repetir lección"
+  },
+  "diagram": {
+    "base": "Caso base: {cells}.",
+    "noSource": "{cell} = {value}: no hay de dónde venir.",
+    "formula": "{formula}.",
+    "formulaCellCost": "{formula}. {term} = {cost} es el costo propio de esta celda: se suma una vez.",
+    "answer": "Respuesta: {cell} = {value}.",
+    "pathsBase": "Caso base: hay 1 forma de estar en la esquina de inicio.",
+    "pathsBlocked": "La celda ({r}, {c}) está bloqueada: 0 caminos.",
+    "pathsBoth": "{cell} = arriba {up} + izquierda {left} = {value}.",
+    "pathsUp": "{cell} = arriba {up} = {value}.",
+    "pathsLeft": "{cell} = izquierda {left} = {value}.",
+    "lcsBase": "Caso base: la fila y la columna del prefijo vacío valen 0.",
+    "lcsMatch": "{x} = {x}: coinciden → diagonal + 1 = {value}.",
+    "lcsMismatch": "{x} ≠ {y} → max(arriba {up}, izquierda {left}) = {value}.",
+    "lcsAnswer": "Respuesta: LCS = {value}.",
+    "knapsackBase": "Caso base: sin objetos, todo vale 0.",
+    "knapsackNoFit": "El objeto {item} (peso {weight}) no entra en {c}: {cell} = {value}.",
+    "knapsackFit": "{cell} = max(no tomarlo {skip}, tomarlo {before} + {gain} = {take}) = {value}."
   }
 }

@@ -1751,8 +1751,11 @@ button.option:hover {
   margin: 0;
 }
 
+/* minmax(0, …) tracks: an `auto` track would grow to the JSON preview's longest
+   line on narrow screens, widening the form and the page with it (D-119). */
 .builder {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 1.5rem;
   margin-top: 1.25rem;
 }
@@ -2013,4 +2016,724 @@ textarea.input {
 .chip input:checked + span small {
   color: inherit;
   opacity: 0.8;
+}
+
+/* ---- Lecciones (L3): line list, lesson cards, diagrams, lesson done ------ */
+
+/* The account home's Lecciones card: one link per line. */
+.mode__lines {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0.25rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mode__line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.6rem;
+  padding: 0.55rem 0.75rem;
+  border: 2px solid var(--border);
+  border-left: 6px solid var(--lc);
+  border-radius: 12px;
+  color: var(--text);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.mode__line:hover {
+  border-color: var(--lc);
+}
+
+.mode__line small {
+  margin-left: auto;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+/* A line, as a list of stations (the map comes in L4). */
+.line-head__kicker {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0 0 0.35rem;
+  color: var(--muted);
+  font-family: var(--font-condensed);
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.stations {
+  margin-bottom: 1.5rem;
+}
+
+.stations__title {
+  margin: 0 0 0.75rem;
+  font-family: var(--font-condensed);
+  font-size: 1.1rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* The track runs down the dots, in the line's color. */
+.stations__list {
+  position: relative;
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.stations__list::before {
+  content: '';
+  position: absolute;
+  top: 1.5rem;
+  bottom: 1.5rem;
+  left: calc(1rem + 0.95rem - 4px);
+  width: 8px;
+  border-radius: 4px;
+  background: var(--lc);
+}
+
+.station {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.75rem 1rem;
+  padding: 0.85rem 1rem;
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: 0 1px 2px rgb(27 31 59 / 0.08);
+}
+
+/* Hollow: not started; half: in progress; filled: learned (plan §12.5). */
+.station__dot {
+  width: 1.9rem;
+  height: 1.9rem;
+  border: 5px solid var(--lc);
+  border-radius: 999px;
+  background: var(--surface);
+}
+
+.station--started .station__dot {
+  background: linear-gradient(to top, var(--lc) 50%, var(--surface) 50%);
+}
+
+.station--learned .station__dot {
+  background: var(--lc);
+}
+
+.station__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.6rem;
+  margin: 0;
+  color: var(--muted);
+  font-family: var(--font-condensed);
+  font-size: 0.9rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.station--learned .station__state {
+  color: var(--ok);
+}
+
+.station__name {
+  margin: 0.1rem 0 0;
+  font-size: 1.15rem;
+  line-height: 1.2;
+}
+
+.station__counts {
+  margin: 0.15rem 0 0;
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+
+@media (max-width: 30rem) {
+  .station {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .station__go {
+    grid-column: 2;
+  }
+}
+
+/* The header line of a lesson: its name, not a problem count. */
+.play__count--unit {
+  text-transform: none;
+  letter-spacing: 0.01em;
+}
+
+.lesson {
+  grid-template-columns: minmax(0, 1fr);
+  width: 100%;
+  max-width: 44rem;
+  margin-inline: auto;
+}
+
+/* Cards you read. minmax(0, …): a wide diagram scrolls inside its figure
+   instead of widening the page on phones (as D-119). */
+.reading {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.6rem;
+  padding: 1.1rem 1.25rem 1.25rem;
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: 0 1px 2px rgb(27 31 59 / 0.08);
+  min-width: 0;
+}
+
+.reading__eyebrow {
+  justify-self: start;
+  margin: 0;
+  color: var(--muted);
+  font-family: var(--font-condensed);
+  font-size: 0.95rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/* Signals: the yellow station sign. */
+.reading--signals {
+  border: 2px solid var(--sign-border);
+  background: var(--sign-bg);
+  color: var(--sign-text);
+}
+
+.reading--signals .reading__eyebrow {
+  padding: 0.05rem 0.5rem;
+  border-radius: 6px;
+  background: var(--sign);
+  color: var(--sign-ink);
+}
+
+/* Recap: on the line. */
+.reading--recap {
+  border-left: 6px solid var(--lc, var(--primary));
+}
+
+/* Lesson Markdown: paragraphs, lists, code. */
+.md {
+  display: grid;
+  gap: 0.65rem;
+  font-size: 1.05rem;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.md p,
+.md ul,
+.md pre {
+  margin: 0;
+}
+
+.md ul {
+  display: grid;
+  gap: 0.35rem;
+  padding-left: 1.25rem;
+}
+
+code {
+  padding: 0.05em 0.3em;
+  border-radius: 4px;
+  background: var(--surface-2);
+  font-family: var(--mono);
+  font-size: 0.9em;
+}
+
+.md pre {
+  padding: 0.6rem 0.75rem;
+  overflow-x: auto;
+  border-radius: 8px;
+  background: var(--surface-2);
+  font-family: var(--mono);
+  font-size: 0.95rem;
+  line-height: 1.35;
+}
+
+.md pre code {
+  padding: 0;
+  background: none;
+  font-size: inherit;
+}
+
+/* The navy board: a prompt with code or a code block (D-115's rendering needs). */
+.board code,
+.board .md pre {
+  background: light-dark(#2c3260, #30365f);
+  color: var(--board-text);
+}
+
+.layer__prompt.md {
+  font-size: 1.2rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.verdict__explanation.md {
+  font-size: 1rem;
+}
+
+.lesson__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+/* Diagrams: one step at a time, states told apart by outline, fill and label. */
+.diagram__caption {
+  margin: 0;
+  font-weight: 600;
+}
+
+.diagram__figure {
+  overflow-x: auto;
+  padding: 0.35rem 0.1rem;
+}
+
+.dtable {
+  border-collapse: separate;
+  border-spacing: 4px;
+}
+
+.dtable th,
+.dtable tfoot td {
+  padding: 0 2px;
+  color: var(--muted);
+  font-family: var(--font-condensed);
+  font-size: 0.85rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.dtable tfoot td {
+  text-align: center;
+}
+
+.dtable tbody td {
+  position: relative;
+  padding: 0;
+}
+
+.dcell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border: 2px solid var(--border);
+  border-radius: 7px;
+  background: var(--surface);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.dcell--filled {
+  background: var(--surface-2);
+}
+
+.dcell--current {
+  border: 3px solid var(--text);
+}
+
+.dcell--source {
+  border: 2px dashed var(--lc, var(--primary));
+  background: light-dark(#fde4ec, #3a1426);
+}
+
+.dcell--blocked {
+  background: repeating-linear-gradient(45deg, var(--surface-2) 0 4px, var(--border) 4px 8px);
+  color: var(--muted);
+}
+
+.dcell--marked {
+  border: 3px solid var(--lc, var(--primary));
+  background: light-dark(#fde4ec, #3a1426);
+}
+
+.dcell__arrow {
+  position: absolute;
+  top: -0.45rem;
+  right: -0.2rem;
+  padding: 0 0.15rem;
+  border-radius: 4px;
+  background: var(--surface);
+  color: var(--lc, var(--primary));
+  font-family: var(--font-condensed);
+  font-size: 0.78rem;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.diagram__text {
+  min-height: 3em;
+  margin: 0.4rem 0 0;
+  padding: 0.55rem 0.75rem;
+  border-radius: 10px;
+  background: var(--surface-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.diagram__controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.button--small {
+  min-height: 2.35rem;
+  padding: 0.3rem 0.8rem;
+  font-size: 0.95rem;
+}
+
+.button.is-disabled {
+  opacity: 0.45;
+  pointer-events: none;
+}
+
+.diagram__count {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Narrow phones: smaller cells, so 8 columns and a label fit; wider ones scroll. */
+@media (max-width: 26rem) {
+  .reading {
+    padding-inline: 1rem;
+  }
+
+  .dtable {
+    border-spacing: 3px;
+  }
+
+  .dcell {
+    width: 1.95rem;
+    height: 1.95rem;
+    font-size: 0.92rem;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .dcell {
+    transition:
+      background-color 0.15s,
+      border-color 0.15s;
+  }
+}
+
+/* Slots cards (D-128): labeled boxes, the chips below. Without JavaScript a
+   <select> per box; with it, tap a chip, then a box. */
+.slots {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.slots__hint {
+  margin: 0;
+  color: var(--muted);
+}
+
+.slots__boxes {
+  display: grid;
+  gap: 0.55rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.slot {
+  display: grid;
+  gap: 0.35rem;
+  padding: 0.6rem 0.75rem 0.7rem;
+  border: 2px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.slot__label,
+.chips__label {
+  margin: 0;
+  color: var(--muted);
+  font-family: var(--font-condensed);
+  font-size: 0.9rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.slot__select {
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.4rem 0.6rem;
+  border: 2px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+}
+
+.slot__box {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 3.1rem;
+  padding: 0.35rem 0.5rem;
+  border: 2px dashed var(--track);
+  border-radius: 10px;
+  background: var(--surface-2);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.slot__box.is-filled {
+  border-style: solid;
+  border-color: var(--lc, var(--primary));
+}
+
+/* A chip is pressed: every box is a place it can go. */
+.slots.is-choosing .slot__box {
+  border-color: var(--lc, var(--primary));
+}
+
+.slot__empty {
+  color: var(--muted);
+  font-size: 0.95rem;
+}
+
+.chips {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.chips__list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.chips__list li {
+  max-width: 100%;
+}
+
+/* Inline text, not flex: a code span and the words around it wrap as one line. */
+.chip {
+  display: inline-block;
+  max-width: 100%;
+  min-height: 2.75rem;
+  padding: 0.5rem 0.8rem;
+  border: 2px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-weight: 600;
+  line-height: 1.35;
+  text-align: left;
+  overflow-wrap: break-word;
+}
+
+/* Without JavaScript the chips are only a list to read; the selects answer. */
+.slots:not(.is-live) .chip {
+  pointer-events: none;
+}
+
+button.chip {
+  cursor: pointer;
+}
+
+button.chip:hover {
+  border-color: var(--lc, var(--primary));
+}
+
+/* Pressed: thicker outline, raised, tinted (not color alone). */
+.chip[aria-pressed='true'] {
+  border-width: 3px;
+  border-color: var(--lc, var(--primary));
+  background: light-dark(#fde4ec, #3a1426);
+  box-shadow: 0 3px 0 var(--lc, var(--primary));
+  transform: translateY(-2px);
+}
+
+.slot__chip {
+  min-height: 0;
+  padding: 0.2rem 0.3rem;
+  border-color: transparent;
+  background: transparent;
+}
+
+.htmx-request .slots .chip,
+.htmx-request .slots .slot__box {
+  opacity: 0.6;
+  pointer-events: none;
+}
+
+.slots__check {
+  justify-self: start;
+}
+
+/* Answered. */
+.slot--right {
+  border-color: var(--ok);
+  background: var(--ok-bg);
+}
+
+.slot--wrong {
+  border-color: var(--bad);
+  background: var(--bad-bg);
+}
+
+.slot__answer {
+  display: grid;
+  gap: 0.35rem;
+}
+
+/* Mark | chip | tag; a long chip wraps inside its column. */
+.slot__line {
+  display: grid;
+  grid-template-columns: 1.2rem minmax(0, max-content) auto;
+  justify-content: start;
+  align-items: center;
+  gap: 0.45rem;
+  margin: 0;
+}
+
+.slot__mark {
+  flex: none;
+  width: 1.2rem;
+  font-weight: 800;
+  text-align: center;
+}
+
+.slot--right .slot__mark,
+.slot__mark--goes {
+  color: var(--ok);
+}
+
+.slot--wrong .slot__mark:not(.slot__mark--goes) {
+  color: var(--bad);
+}
+
+.chip--right {
+  border-color: var(--ok);
+}
+
+.chip--wrong {
+  border-color: var(--bad);
+}
+
+.chip--out {
+  border-style: dashed;
+}
+
+.chip--small {
+  min-height: 0;
+  padding: 0.1rem 0.5rem;
+  font-size: 0.95rem;
+}
+
+.slot__line .chip {
+  min-height: 0;
+  padding-block: 0.3rem;
+}
+
+.slots__leftout {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+  margin: 0;
+  color: var(--muted);
+}
+
+.slots__leftout .chip {
+  color: var(--text);
+}
+
+.slots__why .chip {
+  font-style: normal;
+  margin-right: 0.25rem;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .chip {
+    transition:
+      transform 0.12s,
+      box-shadow 0.12s;
+  }
+}
+
+/* Lesson done: the station fills in. */
+.learned {
+  display: flex;
+  align-items: flex-start;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+  padding: 1.1rem 1.25rem;
+  border-left: 6px solid var(--lc);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.learned__dot {
+  flex: none;
+  width: 2.4rem;
+  height: 2.4rem;
+  margin-top: 0.2rem;
+  border: 6px solid var(--lc);
+  border-radius: 999px;
+  background: var(--lc);
+  box-shadow:
+    0 0 0 4px var(--surface),
+    0 0 0 7px var(--lc);
+}
+
+.learned__kicker {
+  margin: 0;
+  color: var(--muted);
+  font-family: var(--font-condensed);
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.learned__title {
+  margin: 0.1rem 0 0.35rem;
+  font-size: clamp(1.4rem, 1.2rem + 1vw, 1.9rem);
+}
+
+.learned__line {
+  margin: 0;
+}
+
+.section-label {
+  margin: 0 0 0.6rem;
+  color: var(--muted);
+  font-family: var(--font-condensed);
+  font-size: 1.05rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }

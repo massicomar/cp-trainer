@@ -1,0 +1,65 @@
+{
+  "$schema": "../../schema/unit.schema.json",
+  "schemaVersion": 1,
+  "id": "dp.coin-change",
+  "techniques": ["dp.coin-change"],
+  "status": "draft",
+  "author": "massicomar",
+  "cards": [
+    {
+      "type": "idea",
+      "key": "idea",
+      "md": "The state is the sum: `dp[s]`.",
+      "es": "El estado es la suma: `dp[s]`."
+    },
+    {
+      "type": "question",
+      "key": "greedy",
+      "prompt": "Coins 1, 3 and 4; fewest coins for 6?",
+      "options": [
+        { "id": "a", "text": "2" },
+        { "id": "b", "text": "3", "why": "That's the greedy answer, 4 + 1 + 1." }
+      ],
+      "accepted": ["a"],
+      "explanation": "3 + 3."
+    },
+    { "type": "apply", "key": "apply", "problems": ["fx-coins"] },
+    {
+      "type": "slots",
+      "key": "parts",
+      "prompt": "Put each piece of the coin DP in its box.",
+      "slots": [
+        { "id": "state", "label": "State" },
+        { "id": "transition", "label": "Transition" },
+        { "id": "base", "label": "Base case" }
+      ],
+      "chips": [
+        { "id": "a", "text": "`dp[s]` = fewest coins summing to s", "slot": "state", "why": "It says what one cell means." },
+        { "id": "b", "text": "`dp[s] = 1 + min(dp[s − c])`", "slot": "transition", "why": "It builds a cell from smaller ones." },
+        { "id": "c", "text": "`dp[0] = 0`", "slot": "base", "why": "It's where the filling starts." },
+        { "id": "d", "text": "`dp[x]`", "slot": null, "why": "That's where the answer is read, not a base case." }
+      ],
+      "explanation": "The answer is read at **dp[x]**; it goes in no box.",
+      "es": {
+        "prompt": "Pon cada pieza de la DP de monedas en su casilla.",
+        "slots": { "state": "Estado", "transition": "Transición" },
+        "chips": { "a": "`dp[s]` = mínimo de monedas que suman s" },
+        "why": { "d": "Ahí se lee la respuesta; no es un caso base." },
+        "explanation": "La respuesta se lee en **dp[x]**; no va en ninguna casilla."
+      }
+    },
+    {
+      "type": "diagram",
+      "key": "cheapest",
+      "kind": "dp-1d",
+      "data": {
+        "size": 5,
+        "base": { "0": 0 },
+        "recurrence": { "op": "min", "offsets": [1, 2], "cellCost": [0, 1, 10, 10, 1] }
+      },
+      "caption": "Each step has a price: dp[i] = c[i] + min(dp[i − 1], dp[i − 2]).",
+      "es": { "caption": "Cada escalón tiene un precio: dp[i] = c[i] + min(dp[i − 1], dp[i − 2])." }
+    },
+    { "type": "recap", "key": "recap", "md": "Sums outside, coins inside." }
+  ]
+}

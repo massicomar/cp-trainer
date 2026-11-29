@@ -19,8 +19,9 @@ export interface LayerOption {
   why?: string
 }
 
-/** An option as the app stores it: with its Spanish `why` from the `es` block. */
+/** An option as the app stores it: with its Spanish text and `why` from the `es` block. */
 export interface StoredLayerOption extends LayerOption {
+  textEs?: string
   whyEs?: string
 }
 
@@ -150,10 +151,137 @@ export interface LoadedProblem {
   hash: string
 }
 
+/** courses/<subject>.json: a line's lessons in suggested order, in sections. */
+export interface CourseFile {
+  schemaVersion: 1
+  subject: string
+  sections: { id: string; name: string; nameEs?: string; units: string[] }[]
+}
+
+export interface TextCard {
+  type: 'idea' | 'signals' | 'recap'
+  key: string
+  md: string
+  es?: string
+}
+
+export interface QuestionCard {
+  type: 'question'
+  key: string
+  prompt: string
+  options: LayerOption[]
+  accepted: string[]
+  explanation: string
+  es?: {
+    prompt?: string
+    options?: Record<string, string>
+    why?: Record<string, string>
+    explanation?: string
+  }
+}
+
+/**
+ * Sort chips into labeled slots (D-128): each slot takes exactly one chip; a
+ * chip whose slot is null is a fakeout and belongs nowhere.
+ */
+export interface SlotsCard {
+  type: 'slots'
+  key: string
+  prompt: string
+  slots: { id: string; label: string }[]
+  chips: { id: string; text: string; slot: string | null; why: string }[]
+  explanation: string
+  es?: {
+    prompt?: string
+    /** Slot labels, by slot id. */
+    slots?: Record<string, string>
+    /** Chip texts, by chip id. */
+    chips?: Record<string, string>
+    why?: Record<string, string>
+    explanation?: string
+  }
+}
+
+export interface DrillCard {
+  type: 'drill'
+  key: string
+  /** "<subject>:<algorithm id>", a drill_items id. */
+  algorithm: string
+}
+
+export interface ApplyCard {
+  type: 'apply'
+  key: string
+  problems: string[]
+}
+
+export interface Dp1dData {
+  size: number
+  base: Record<string, number>
+  recurrence: {
+    op: 'sum' | 'min' | 'max'
+    offsets: number[]
+    /** Added to each source (fewest coins: 1). */
+    cost?: number
+    /** One per cell, added once to the op's result (D-128); base cells keep their value. */
+    cellCost?: number[]
+  }
+}
+
+export type Dp2dData =
+  | { recurrence: 'paths'; grid: string[] }
+  | { recurrence: 'lcs'; a: string; b: string }
+  | { recurrence: 'knapsack'; items: { weight: number; value: number }[]; capacity: number }
+
+export interface FramesData {
+  rows?: string[]
+  frames: {
+    cells: (number | string | null)[][]
+    mark?: [number, number][]
+    text: string
+    es?: string
+  }[]
+}
+
+export type DiagramCard = {
+  type: 'diagram'
+  key: string
+  caption: string
+  es?: { caption?: string }
+} & (
+  | { kind: 'dp-1d'; data: Dp1dData }
+  | { kind: 'dp-2d'; data: Dp2dData }
+  | { kind: 'frames'; data: FramesData }
+)
+
+export type UnitCard = TextCard | QuestionCard | SlotsCard | DrillCard | ApplyCard | DiagramCard
+
+/** units/<subject>/<name>.json: one lesson of Lecciones. */
+export interface UnitFile {
+  schemaVersion: 1
+  /** "<subject>.<name>" */
+  id: string
+  techniques: string[]
+  status: ProblemStatus
+  author: string
+  notes?: string
+  deprecated?: boolean
+  cards: UnitCard[]
+}
+
+export interface LoadedUnit {
+  unit: UnitFile
+  /** Path relative to the content root, e.g. units/dp/linear.json */
+  file: string
+  hash: string
+}
+
 export interface LoadedContent {
   taxonomy: TaxonomyFile
   problems: LoadedProblem[]
   drills: LoadedDrills
+  courses: CourseFile[]
+  units: LoadedUnit[]
 }
 
 export interface ContentIssue {

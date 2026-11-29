@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://cp-trainer.local/schema/unit.schema.json",
   "title": "CP Trainer unit (lesson)",
-  "description": "units/<subject>/<name>.json: one lesson of Lecciones, about one technique (sometimes two), as a list of cards: idea → questions → signals → apply → recap. Texts are English, with an optional Spanish es on each card; anything missing falls back to English. Text fields take a small Markdown subset: paragraphs, **bold**, *italic*, `code`, - lists, and $…$ for KaTeX. Option texts are one line.",
+  "description": "units/<subject>/<name>.json: one lesson of Lecciones, about one technique (sometimes two), as a list of cards: short blocks of idea (maybe a diagram) → the checks that use it (questions, slots, drills), then signals → apply → recap. A check never comes before the card that teaches what it needs. Texts are English, with an optional Spanish es on each card; anything missing falls back to English. Text fields take a small Markdown subset: paragraphs, **bold**, *italic*, `code`, - lists, and $…$ for KaTeX. Option texts are one line.",
   "type": "object",
   "additionalProperties": false,
   "required": ["schemaVersion", "id", "techniques", "status", "author", "cards"],
@@ -57,7 +57,7 @@
       "type": "object",
       "required": ["type", "key"],
       "properties": {
-        "type": { "enum": ["idea", "diagram", "question", "drill", "signals", "apply", "recap"] },
+        "type": { "enum": ["idea", "diagram", "question", "slots", "drill", "signals", "apply", "recap"] },
         "key": { "$ref": "#/$defs/key" }
       },
       "allOf": [
@@ -66,6 +66,7 @@
         { "if": { "required": ["type"], "properties": { "type": { "const": "recap" } } }, "then": { "$ref": "#/$defs/textCard" } },
         { "if": { "required": ["type"], "properties": { "type": { "const": "diagram" } } }, "then": { "$ref": "#/$defs/diagram" } },
         { "if": { "required": ["type"], "properties": { "type": { "const": "question" } } }, "then": { "$ref": "#/$defs/question" } },
+        { "if": { "required": ["type"], "properties": { "type": { "const": "slots" } } }, "then": { "$ref": "#/$defs/slots" } },
         { "if": { "required": ["type"], "properties": { "type": { "const": "drill" } } }, "then": { "$ref": "#/$defs/drill" } },
         { "if": { "required": ["type"], "properties": { "type": { "const": "apply" } } }, "then": { "$ref": "#/$defs/apply" } }
       ]
@@ -125,6 +126,72 @@
           "properties": {
             "prompt": { "$ref": "#/$defs/text" },
             "options": { "$ref": "#/$defs/byOption" },
+            "why": { "$ref": "#/$defs/byOption" },
+            "explanation": { "$ref": "#/$defs/text" }
+          }
+        }
+      }
+    },
+    "slots": {
+      "description": "Sort the chips into labeled slots, e.g. State / Transition / Base case. Each slot takes exactly one chip; a chip whose slot is null is a fakeout and belongs nowhere. Right when every slot holds its own chip. Scored like a question: if wrong, each misplaced chip shows its why, and the card comes back at the end of the lesson.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "key", "prompt", "slots", "chips", "explanation"],
+      "properties": {
+        "type": { "const": "slots" },
+        "key": { "$ref": "#/$defs/key" },
+        "prompt": { "$ref": "#/$defs/text" },
+        "slots": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 4,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "label"],
+            "properties": {
+              "id": { "type": "string", "pattern": "^[a-z]+(-[a-z]+)*$", "maxLength": 16 },
+              "label": { "$ref": "#/$defs/text" }
+            }
+          }
+        },
+        "chips": {
+          "description": "One chip per slot, plus 0–2 fakeouts. Chip texts are one line.",
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 6,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "text", "slot", "why"],
+            "properties": {
+              "id": { "type": "string", "pattern": "^[a-z]$" },
+              "text": { "$ref": "#/$defs/text" },
+              "slot": {
+                "description": "The id of the slot this chip belongs in, or null for a fakeout.",
+                "anyOf": [{ "type": "string" }, { "type": "null" }]
+              },
+              "why": {
+                "description": "Shown when the player puts this chip in a slot that isn't its own: why it belongs elsewhere (or nowhere).",
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        },
+        "explanation": { "$ref": "#/$defs/text" },
+        "es": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "prompt": { "$ref": "#/$defs/text" },
+            "slots": {
+              "description": "Slot labels, keyed by slot id.",
+              "type": "object",
+              "propertyNames": { "pattern": "^[a-z]+(-[a-z]+)*$" },
+              "additionalProperties": { "$ref": "#/$defs/text" }
+            },
+            "chips": { "$ref": "#/$defs/byOption" },
             "why": { "$ref": "#/$defs/byOption" },
             "explanation": { "$ref": "#/$defs/text" }
           }
@@ -197,7 +264,7 @@
       ]
     },
     "dp1d": {
-      "description": "dp[0..size−1], filled left to right: dp[i] = op over the offsets o with i − o ≥ 0 of (dp[i − o] + cost). Base cells are given; a cell with no source is 0 for sum and ∞ / −∞ for min / max.",
+      "description": "dp[0..size−1], filled left to right: dp[i] = cellCost[i] + op over the offsets o with i − o ≥ 0 of (dp[i − o] + cost). Base cells are given; a cell with no source is 0 for sum and ∞ / −∞ for min / max.",
       "type": "object",
       "additionalProperties": false,
       "required": ["size", "base", "recurrence"],
@@ -227,6 +294,13 @@
             "cost": {
               "description": "Added to each source, e.g. 1 for fewest coins. Default 0.",
               "type": "number"
+            },
+            "cellCost": {
+              "description": "A cost per cell, added once to the op's result, e.g. the price of landing on each step. One number per cell (length = size); base cells keep their given value. Default: none.",
+              "type": "array",
+              "minItems": 2,
+              "maxItems": 12,
+              "items": { "type": "number" }
             }
           }
         }

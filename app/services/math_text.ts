@@ -13,7 +13,7 @@ const ESCAPES: Record<string, string> = {
   "'": '&#39;',
 }
 
-function escapeHtml(text: string) {
+export function escapeHtml(text: string) {
   return text.replace(/[&<>"']/g, (char) => ESCAPES[char])
 }
 
@@ -24,12 +24,16 @@ function escapeHtml(text: string) {
  * Bad LaTeX shows as red source text instead of breaking the page. Line
  * breaks are left to CSS (`white-space: pre-line`).
  */
-export function renderMathText(text: string | null | undefined): string {
+export function renderMathText(
+  text: string | null | undefined,
+  /** Applied to each escaped run of plain text (lesson Markdown uses it for bold and italic). */
+  plain: (html: string) => string = (html) => html
+): string {
   if (!text) return ''
   let html = ''
   let last = 0
   for (const match of text.matchAll(MATH)) {
-    html += escapeHtml(text.slice(last, match.index).replace(/\\\$/g, '$'))
+    html += plain(escapeHtml(text.slice(last, match.index).replace(/\\\$/g, '$')))
     const [source, display, inline] = match
     html += katex.renderToString(display ?? inline, {
       displayMode: display !== undefined,
@@ -38,5 +42,5 @@ export function renderMathText(text: string | null | undefined): string {
     })
     last = match.index + source.length
   }
-  return html + escapeHtml(text.slice(last).replace(/\\\$/g, '$'))
+  return html + plain(escapeHtml(text.slice(last).replace(/\\\$/g, '$')))
 }

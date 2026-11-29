@@ -24,7 +24,7 @@ export default class ContentSyncCommand extends BaseCommand {
       return
     }
 
-    const { subjects, techniques, problems, layers, drills } = result.report
+    const { subjects, techniques, problems, layers, drills, lessons } = result.report
     this.logger.success(`synced ${root}`)
     this.logger.info(`${subjects} subjects, ${techniques} techniques`)
     this.logger.info(
@@ -35,6 +35,10 @@ export default class ContentSyncCommand extends BaseCommand {
     this.logger.info(`${layers.active} layers, ${layers.deprecated} newly deprecated`)
     this.logger.info(
       `drills: ${drills.bigO ? 'Big O table' : 'no Big O table'}, ${drills.algorithms} algorithms, ${drills.deprecated} newly deprecated`
+    )
+    this.logger.info(
+      `lessons: ${lessons.units} units (${lessons.ready} ready, ${lessons.draft} draft) in ` +
+        `${lessons.courses} courses, ${lessons.deprecated} deprecated`
     )
   }
 }

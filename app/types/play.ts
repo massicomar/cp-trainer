@@ -25,6 +25,9 @@ export interface Selection {
 
 export type Outcome = 'correct' | 'overkill' | 'wrong' | 'gave_up' | 'skipped'
 
+/** practice: a round. unit: a lesson of Lecciones (plan §12.5). */
+export type LessonMode = 'practice' | 'unit'
+
 /**
  * How an option grades if picked. Never sent to the page before answering.
  */

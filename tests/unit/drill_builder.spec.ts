@@ -150,7 +150,7 @@ test.group('DrillBuilder', () => {
 test.group('Drill planner', () => {
   const problems = ['p1', 'p2', 'p3', 'p4', 'p5']
   const kinds = (items: ReturnType<typeof planItems>) =>
-    items.map((i) => (i.type === 'problem' ? i.id : i.kind))
+    items.map((i) => (i.type === 'problem' ? i.id : i.type === 'drill' ? i.kind : i.key))
 
   test('puts drills after the 1st, 3rd and 5th problems, one of each kind of question', ({
     assert,

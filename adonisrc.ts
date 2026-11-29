@@ -69,6 +69,7 @@ export default defineConfig({
     () => import('#start/kernel'),
     () => import('#start/validator'),
     () => import('#start/view'),
+    { file: () => import('#start/i18n_reload'), environment: ['web'] },
   ],
 
   /*

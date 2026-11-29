@@ -64,7 +64,11 @@ async function currentStep(lesson: Lesson) {
   const state = await flow.state(lesson)
   if (!state) throw new Error('the lesson is done')
   const options: { id: string; role: string }[] =
-    state.type === 'problem' ? state.question.options : state.drill.options
+    state.type === 'problem'
+      ? state.question.options
+      : state.type === 'drill'
+        ? state.drill.options
+        : (state.question?.options ?? [])
   return { state, options, step: state.stepToken }
 }
 

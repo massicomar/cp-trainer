@@ -2,13 +2,15 @@ import { inject } from '@adonisjs/core'
 import db from '@adonisjs/lucid/services/db'
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import { DateTime } from 'luxon'
+import Course from '#models/course'
 import DrillItem from '#models/drill_item'
 import Layer from '#models/layer'
 import Problem from '#models/problem'
 import Subject from '#models/subject'
 import Technique from '#models/technique'
+import Unit from '#models/unit'
 import ContentLoader from '#services/content_loader'
-import type { ContentIssue, LoadedContent, ProblemFile } from '#types/content'
+import type { ContentIssue, LoadedContent, ProblemFile, StoredLayerOption } from '#types/content'
 
 export interface SyncReport {
   subjects: number
@@ -35,6 +37,15 @@ export interface SyncReport {
     bigO: boolean
     algorithms: number
     /** Marked deprecated by this sync (file or algorithm removed) */
+    deprecated: number
+  }
+  /** Lecciones: courses/ and units/. */
+  lessons: {
+    courses: number
+    units: number
+    ready: number
+    draft: number
+    /** Marked deprecated by this sync (file gone, or "deprecated": true) */
     deprecated: number
   }
 }
@@ -73,8 +84,9 @@ export default class ContentSync {
       await this.syncAnswers(content, trx)
       const layers = await this.syncLayers(content, trx)
       const drills = await this.syncDrills(content, trx)
+      const lessons = await this.syncLessons(content, trx)
 
-      return { ...subjects, problems, layers, drills }
+      return { ...subjects, problems, layers, drills, lessons }
     })
   }
 
@@ -146,6 +158,7 @@ export default class ContentSync {
       difficultyScale: problem.difficulty.scale,
       difficultyValue: problem.difficulty.value,
       summaryMd: problem.summary,
+      summaryEs: problem.es?.summary ?? null,
       constraintsText: problem.constraints.text,
       constraintsVerified: problem.constraints.verified,
       explanationMd: problem.explanation,
@@ -279,6 +292,73 @@ export default class ContentSync {
       deprecated: stale.length,
     }
   }
+
+  /**
+   * Courses and their units. A unit's position is its place on the line:
+   * the course's sections in order, then the units within each. Units and
+   * courses that leave the repo are marked deprecated, never deleted.
+   */
+  protected async syncLessons(content: LoadedContent, trx: TransactionClientContract) {
+    const placement = new Map<string, { sectionId: string; position: number }>()
+    const courseRows = content.courses.map((course) => {
+      let position = 0
+      return {
+        subjectId: course.subject,
+        sections: course.sections.map((section) => {
+          for (const id of section.units)
+            placement.set(id, { sectionId: section.id, position: position++ })
+          return {
+            id: section.id,
+            name: section.name,
+            nameEs: section.nameEs ?? null,
+            unitIds: section.units,
+          }
+        }),
+        deprecated: false,
+      }
+    })
+    const unitRows = content.units.map(({ unit, hash }) => {
+      // The loader rejects a unit that no course lists.
+      const place = placement.get(unit.id)!
+      return {
+        id: unit.id,
+        subjectId: unit.id.split('.')[0],
+        sectionId: place.sectionId,
+        position: place.position,
+        techniqueIds: unit.techniques,
+        cards: unit.cards,
+        status: unit.status,
+        author: unit.author,
+        deprecated: unit.deprecated ?? false,
+        contentHash: hash,
+      }
+    })
+
+    if (courseRows.length) await Course.updateOrCreateMany('subjectId', courseRows, { client: trx })
+    await Course.query({ client: trx })
+      .whereNotIn(
+        'subject_id',
+        courseRows.map((row) => row.subjectId)
+      )
+      .update({ deprecated: true })
+
+    if (unitRows.length) await Unit.updateOrCreateMany('id', unitRows, { client: trx })
+    const activeIds = new Set(unitRows.map((row) => row.id))
+    const current = await Unit.query({ client: trx }).where('deprecated', false).select('id')
+    const stale = current.map((unit) => unit.id).filter((id) => !activeIds.has(id))
+    if (stale.length) {
+      await Unit.query({ client: trx }).whereIn('id', stale).update({ deprecated: true })
+    }
+
+    const ready = unitRows.filter((row) => row.status === 'ready').length
+    return {
+      courses: courseRows.length,
+      units: unitRows.length,
+      ready,
+      draft: unitRows.length - ready,
+      deprecated: stale.length + unitRows.filter((row) => row.deprecated).length,
+    }
+  }
 }
 
 /**
@@ -321,6 +401,7 @@ export function layerRows(problem: ProblemFile) {
       position: 1,
       kind: 'subject',
       prompt: SUBJECT_PROMPT,
+      promptEs: null,
       options: null,
       accepted: correct(problem.answers.subjects),
       // Nothing to explain yet: the problem's explanation names the technique.
@@ -334,6 +415,7 @@ export function layerRows(problem: ProblemFile) {
       position: 2,
       kind: 'technique',
       prompt: TECHNIQUE_PROMPT,
+      promptEs: null,
       options: null,
       accepted: correct(problem.answers.techniques),
       explanationMd: problem.explanation,
@@ -348,9 +430,13 @@ export function layerRows(problem: ProblemFile) {
         position: 3 + index,
         kind: layer.kind,
         prompt: layer.prompt,
-        options: layer.options.map((option) =>
-          es?.why?.[option.id] ? { ...option, whyEs: es.why[option.id] } : option
-        ),
+        promptEs: es?.prompt ?? null,
+        options: layer.options.map((option) => {
+          const stored: StoredLayerOption = { ...option }
+          if (es?.options?.[option.id]) stored.textEs = es.options[option.id]
+          if (es?.why?.[option.id]) stored.whyEs = es.why[option.id]
+          return stored
+        }),
         accepted: layer.accepted,
         explanationMd: layer.explanation,
         explanationEs: es?.explanation ?? null,

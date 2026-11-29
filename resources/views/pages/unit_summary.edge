@@ -1,0 +1,84 @@
+@layouts.main({ title: t('messages.unitSummary.pageTitle') })
+  {{--
+    The end of a lesson of Lecciones: the station is now learned (aprendida),
+    how the questions went, and the apply problems revealed, as in a round.
+  --}}
+  @let(l = line(summary.unit.subjectId))
+  <div class="learned line--{{ l.id }}">
+    <span class="learned__dot" aria-hidden="true"></span>
+    <div>
+      <p class="learned__kicker">{{ t('messages.unitSummary.kicker') }}</p>
+      <h1 class="learned__title">
+        {{ t('messages.unitSummary.learned') }}:
+        <span lang="en">{{ summary.unit.name }}</span>
+      </h1>
+      @if(summary.firstTry.total)
+        <p class="learned__line">
+          {{ t('messages.unitSummary.firstTry', { right: summary.firstTry.right, total: summary.firstTry.total }) }}
+          @if(summary.reviewed)
+            {{ t('messages.unitSummary.reviewed', { count: summary.reviewed }) }}
+          @end
+        </p>
+      @end
+    </div>
+  </div>
+
+  @if(summary.problems.length)
+    <h2 class="section-label">{{ t('messages.unitSummary.problems') }}</h2>
+    <ol class="results">
+      @each((item, index) in summary.problems)
+        <li class="result line--{{ l.id }}">
+          <h3 class="result__title">
+            <span class="line-badge" aria-hidden="true">{{ l.code }}</span>
+            <a href="{{ item.problem.url }}" target="_blank" rel="noopener noreferrer">
+              {{ item.problem.title }}
+            </a>
+            <small>{{ item.problem.source }} · {{ t(`messages.tiers.${item.problem.tier}`) }}</small>
+          </h3>
+          @!credit({ problem: item.problem })
+          <ul class="marks">
+            @each(result in item.results)
+              <li class="mark mark--{{ result.outcome }}">
+                {{ t(`messages.kinds.${result.kind}`, {}, result.label) }}:
+                {{ t(`messages.outcomes.${result.outcome}`) }}
+              </li>
+            @end
+          </ul>
+          <p class="result__observation">
+            <strong>{{ t('messages.summary.keyObservation') }}</strong>
+            <span lang="{{ localizedLang(item.problem.explanationEs) }}">
+              {{{ math(localized(item.problem.explanationMd, item.problem.explanationEs)) }}}
+            </span>
+          </p>
+          <p class="report">
+            <a href="/lessons/{{ summary.lesson.id }}/report?problem={{ index }}" target="_blank" rel="noopener">
+              {{ t('messages.play.report') }}
+            </a>
+          </p>
+        </li>
+      @end
+    </ol>
+  @end
+
+  <div class="actions">
+    @if(next)
+      <form method="post" action="/aprender/{{ next.id }}/empezar">
+        {{ csrfField() }}
+        <button type="submit" class="button button--primary button--big">
+          {{ t('messages.unitSummary.next') }}: <span lang="en">{{ next.name }}</span>
+        </button>
+      </form>
+    @end
+    <a class="button button--big {{ next ? '' : 'button--primary' }}" href="/aprender/{{ summary.unit.subjectId }}">
+      {{ t('messages.unitSummary.line') }}
+    </a>
+    @if(canRepeat)
+      <form method="post" action="/aprender/{{ summary.unit.id }}/empezar">
+        {{ csrfField() }}
+        <button type="submit" class="button button--ghost button--big">
+          {{ t('messages.unitSummary.repeat') }}
+        </button>
+      </form>
+    @end
+  </div>
+@end

@@ -2,11 +2,13 @@ import { test } from '@japa/runner'
 import app from '@adonisjs/core/services/app'
 import testUtils from '@adonisjs/core/services/test_utils'
 import db from '@adonisjs/lucid/services/db'
+import Course from '#models/course'
 import DrillItem from '#models/drill_item'
 import Layer from '#models/layer'
 import Problem from '#models/problem'
 import Subject from '#models/subject'
 import Technique from '#models/technique'
+import Unit from '#models/unit'
 import ContentSync, { type SyncReport } from '#services/content_sync'
 import { ContentFixture } from '#tests/helpers/content_fixture'
 
@@ -262,6 +264,77 @@ test.group('ContentSync', (group) => {
 
     assert.equal(report.problems.retired, 1)
     assert.isTrue(await isDeprecated(Problem, 'fx-bfs'))
+  })
+
+  test('copies the courses and units, in line order', async ({ assert }) => {
+    const report = await sync()
+
+    assert.deepEqual(report.lessons, { courses: 1, units: 2, ready: 1, draft: 1, deprecated: 0 })
+    const course = await Course.findOrFail('dp')
+    assert.deepEqual(course.sections, [
+      { id: 'basico', name: 'Basics', nameEs: 'Básico', unitIds: ['dp.linear', 'dp.coin-change'] },
+    ])
+    const units = await Unit.query().orderBy('position')
+    assert.deepEqual(
+      units.map((u) => [u.id, u.sectionId, u.position, u.status]),
+      [
+        ['dp.linear', 'basico', 0, 'ready'],
+        ['dp.coin-change', 'basico', 1, 'draft'],
+      ]
+    )
+    assert.deepEqual(units[0].techniqueIds, ['dp.linear'])
+    assert.deepEqual(
+      units[0].cards.map((c) => c.key),
+      ['idea', 'stairs', 'trace', 'drill', 'signals', 'recap']
+    )
+  })
+
+  test('marks units that left the repo as deprecated', async ({ assert }) => {
+    await sync()
+    await fixture.remove('units/dp/coin-change.json')
+    await fixture.editJson('courses/dp.json', (c) => (c.sections[0].units = ['dp.linear']))
+
+    const report = await sync()
+
+    assert.equal(report.lessons.deprecated, 1)
+    const [coin, linear] = await Promise.all([
+      Unit.findOrFail('dp.coin-change'),
+      Unit.findOrFail('dp.linear'),
+    ])
+    assert.isTrue(coin.deprecated)
+    assert.isFalse(linear.deprecated)
+  })
+
+  test('copies the Spanish statement, prompts and options of problems (D-116)', async ({
+    assert,
+  }) => {
+    await fixture.editJson(COINS, (p) => {
+      p.es.summary = 'Dados valores de monedas…'
+      p.es.layers['dp-state'].prompt = '¿Qué representa el estado?'
+      p.es.layers['dp-state'].options = { a: 'dp[s] = menos monedas que suman s' }
+    })
+
+    await sync()
+
+    const coins = await Problem.findOrFail('fx-coins')
+    assert.equal(coins.summaryEs, 'Dados valores de monedas…')
+    const state = await Layer.findOrFail('fx-coins:dp-state')
+    assert.equal(state.promptEs, '¿Qué representa el estado?')
+    assert.deepEqual(state.options, [
+      {
+        id: 'a',
+        text: 'dp[s] = fewest coins summing to s',
+        textEs: 'dp[s] = menos monedas que suman s',
+      },
+      {
+        id: 'b',
+        text: 'dp[i] = fewest coins using the first i coin types',
+        why: 'Loses the sum.',
+        whyEs: 'Pierde la suma.',
+      },
+    ])
+    const transition = await Layer.findOrFail('fx-coins:dp-transition')
+    assert.isNull(transition.promptEs)
   })
 
   test('leaves the database untouched when any file is invalid', async ({ assert }) => {

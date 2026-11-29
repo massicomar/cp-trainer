@@ -29,6 +29,15 @@ export interface AlgorithmData {
   explanationEs: string | null
 }
 
-/** One entry of `lessons.items`. */
+/**
+ * One entry of `lessons.items`.
+ *
+ * - problem: `techniques`, in a lesson's apply step, limits the technique
+ *   question to those options (learned on the line + the lesson's own).
+ * - card: a lesson card by key; `review` marks a question that came back
+ *   because it was missed.
+ */
 export type LessonItem =
-  { type: 'problem'; id: string } | { type: 'drill'; kind: DrillKind; algorithmId?: string }
+  | { type: 'problem'; id: string; techniques?: string[] }
+  | { type: 'drill'; kind: DrillKind; algorithmId?: string }
+  | { type: 'card'; key: string; review?: boolean }

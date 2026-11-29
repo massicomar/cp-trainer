@@ -91,7 +91,8 @@
     "continue": "Continue",
     "nextProblem": "Next problem",
     "seeResults": "See results",
-    "report": "Report a problem"
+    "report": "Report a problem",
+    "finish": "Finish lesson"
   },
   "drills": {
     "label": "Quick question",
@@ -342,7 +343,9 @@
     "soon": "Soon",
     "lessons": {
       "title": "Lessons",
-      "body": "One subject at a time: an explanation, questions about it, then problems."
+      "body": "One subject at a time: an explanation, questions about it, then problems. Pick a line:",
+      "progress": "{done} of {total} learned",
+      "none": "One subject at a time: an explanation, questions about it, then problems."
     },
     "quick": {
       "title": "Quick class",
@@ -383,5 +386,92 @@
       "drillsOnly": "Short questions only · {size} per round",
       "singleTechnique": "Only one subtopic ({name}): the technique question will be obvious. DP problems still ask the state and transition."
     }
+  },
+  "learn": {
+    "kicker": "Lessons",
+    "progress": "{done} of {total} learned",
+    "intro": "The order is a suggestion: start any station you like.",
+    "states": {
+      "new": "Not started",
+      "started": "In progress",
+      "learned": "Learned"
+    },
+    "start": "Start",
+    "resume": "Continue",
+    "repeat": "Do it again",
+    "counts": "{questions, plural, one {# question} other {# questions}} · {problems, plural, one {# problem} other {# problems}}",
+    "countsNoProblems": "{questions, plural, one {# question} other {# questions}}",
+    "draft": "Draft",
+    "station": "Station {number}",
+    "home": "Back to home"
+  },
+  "lesson": {
+    "pageTitle": "Lesson",
+    "eyebrow": {
+      "idea": "Idea",
+      "diagram": "Diagram",
+      "question": "Question",
+      "slots": "Sort the pieces",
+      "drill": "Quick question · Complexity",
+      "signals": "Signals",
+      "recap": "Recap",
+      "review": "Review"
+    },
+    "applyOf": "Apply · Problem {number} of {count}",
+    "reviewIntro": "The questions you missed come back, in a new order, until you get them right.",
+    "back": "Back",
+    "diagram": {
+      "back": "Previous",
+      "next": "Next",
+      "restart": "Restart",
+      "play": "Play",
+      "pause": "Pause",
+      "stepOf": "Step {number} of {count}"
+    },
+    "slots": {
+      "hint": "{leftOver, plural, =0 {Tap a piece, then the box it goes in.} one {Tap a piece, then the box it goes in. One piece goes nowhere.} other {Tap a piece, then the box it goes in. # pieces go nowhere.}}",
+      "hintNoJs": "{leftOver, plural, =0 {Pick the piece for each box.} one {Pick the piece for each box. One piece goes nowhere.} other {Pick the piece for each box. # pieces go nowhere.}}",
+      "choose": "Choose a piece…",
+      "empty": "Empty",
+      "pieces": "Pieces",
+      "check": "Check",
+      "placed": "{chip} is in {slot}.",
+      "returned": "{chip} is back with the pieces.",
+      "right": "Right",
+      "goesHere": "Goes here",
+      "leftOut": "{count, plural, one {Goes nowhere:} other {Go nowhere:}}",
+      "wrong": "Not quite. The right pieces are marked above.",
+      "gaveUp": "The right pieces are marked above."
+    }
+  },
+  "unitSummary": {
+    "pageTitle": "Lesson done",
+    "kicker": "Lesson done",
+    "learned": "Station learned",
+    "firstTry": "{right} of {total} questions right the first time.",
+    "reviewed": "{count, plural, one {# came back at the end until you got it right.} other {# came back at the end until you got them right.}}",
+    "problems": "Apply",
+    "next": "Next station",
+    "line": "Back to the line",
+    "repeat": "Do it again"
+  },
+  "diagram": {
+    "base": "Base case: {cells}.",
+    "noSource": "{cell} = {value}: nothing to come from.",
+    "formula": "{formula}.",
+    "formulaCellCost": "{formula}. {term} = {cost} is this cell’s own cost, added once.",
+    "answer": "Answer: {cell} = {value}.",
+    "pathsBase": "Base case: 1 way to be at the start corner.",
+    "pathsBlocked": "Cell ({r}, {c}) is blocked: 0 paths.",
+    "pathsBoth": "{cell} = above {up} + left {left} = {value}.",
+    "pathsUp": "{cell} = above {up} = {value}.",
+    "pathsLeft": "{cell} = left {left} = {value}.",
+    "lcsBase": "Base case: the empty-prefix row and column are 0.",
+    "lcsMatch": "{x} = {x}: a match → diagonal + 1 = {value}.",
+    "lcsMismatch": "{x} ≠ {y} → max(above {up}, left {left}) = {value}.",
+    "lcsAnswer": "Answer: LCS = {value}.",
+    "knapsackBase": "Base case: with no items, everything is worth 0.",
+    "knapsackNoFit": "Item {item} (weight {weight}) doesn’t fit in {c}: {cell} = {value}.",
+    "knapsackFit": "{cell} = max(skip {skip}, take {before} + {gain} = {take}) = {value}."
   }
 }

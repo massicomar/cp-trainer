@@ -6,12 +6,17 @@ import addFormats from 'ajv-formats'
 import type {
   BigOFile,
   ContentIssue,
+  CourseFile,
+  DiagramCard,
   LoadedContent,
   LoadedDrills,
   LoadedProblem,
+  LoadedUnit,
   ProblemFile,
+  SlotsCard,
   SubjectDrillsFile,
   TaxonomyFile,
+  UnitFile,
 } from '#types/content'
 
 export type LoadResult =
@@ -36,9 +41,10 @@ export const GENERATED_LAYER_KEYS = ['subject', 'technique'] as const
  *
  * Validation uses the repo's own JSON Schemas (schema/*.schema.json), plus the
  * cross-file checks the app depends on: one intended answer, every id
- * referenced exists, extra layers are well formed, drills are consistent. Authoring rules that don't
- * affect the app (URL allowlist, leak lint, no deletions) stay in the content
- * repo's CI.
+ * referenced exists, extra layers are well formed, drills are consistent,
+ * and the lesson rules of validate.ts check 10 (courses and units). Authoring
+ * rules that don't affect the app (URL allowlist, leak lint, no deletions)
+ * stay in the content repo's CI.
  */
 export default class ContentLoader {
   async load(root: string): Promise<LoadResult> {
@@ -149,9 +155,197 @@ export default class ContentLoader {
     }
 
     const drills = await this.loadDrills(root, taxonomy, err)
+    const { courses, units } = await this.loadLessons(root, taxonomy, problems, drills, err)
 
     if (errors.length) return { ok: false, errors }
-    return { ok: true, content: { taxonomy, problems: [...problems.values()], drills } }
+    return {
+      ok: true,
+      content: { taxonomy, problems: [...problems.values()], drills, courses, units },
+    }
+  }
+
+  /**
+   * units/<subject>/<name>.json (lessons) and courses/<subject>.json (their
+   * order), the rules of validate.ts check 10. Both folders are optional.
+   */
+  protected async loadLessons(
+    root: string,
+    taxonomy: TaxonomyFile,
+    problems: Map<string, LoadedProblem>,
+    drills: LoadedDrills,
+    err: (file: string, message: string) => void
+  ): Promise<{ courses: CourseFile[]; units: LoadedUnit[] }> {
+    const unitPaths = await listJsonFiles(join(root, 'units')).catch(() => [] as string[])
+    const coursePaths = await listJsonFiles(join(root, 'courses')).catch(() => [] as string[])
+    if (!unitPaths.length && !coursePaths.length) return { courses: [], units: [] }
+
+    let validateUnit: ValidateFunction
+    let validateCourse: ValidateFunction
+    try {
+      const ajv = new Ajv2020({ allErrors: true, strict: true })
+      addFormats.default(ajv)
+      validateUnit = ajv.compile(await readJson(join(root, 'schema/unit.schema.json')))
+      validateCourse = ajv.compile(await readJson(join(root, 'schema/course.schema.json')))
+    } catch (error) {
+      err('schema/', `cannot load the lesson JSON Schemas: ${messageOf(error)}`)
+      return { courses: [], units: [] }
+    }
+
+    const subjectOf = new Map(taxonomy.subjects.map((s) => [s.id, s]))
+    const techniqueSubject = new Map(
+      taxonomy.subjects.flatMap((s) => s.techniques.map((t) => [t.id, s.id] as const))
+    )
+    const drillIds = new Set(
+      drills.subjects.flatMap(({ drills: d }) => d.algorithms.map((a) => `${d.subject}:${a.id}`))
+    )
+
+    const units = new Map<string, LoadedUnit>()
+    // Ids of units that failed their schema, so courses don't also call them unknown.
+    const invalid = new Set<unknown>()
+    for (const path of unitPaths) {
+      const file = relative(root, path).split(sep).join('/')
+      const bytes = await readFile(path)
+      let unit: UnitFile
+      try {
+        unit = JSON.parse(bytes.toString('utf8'))
+      } catch (error) {
+        err(file, `invalid JSON: ${messageOf(error)}`)
+        continue
+      }
+      if (!validateUnit(unit)) {
+        for (const e of lessonSchemaErrors(validateUnit.errors)) err(file, e)
+        invalid.add((unit as { id?: unknown } | null)?.id)
+        continue
+      }
+
+      const [subjectId, name] = unit.id.split('.')
+      if (file !== `units/${subjectId}/${name}.json`) {
+        err(file, `unit ${unit.id} must be units/${subjectId}/${name}.json`)
+      }
+      const existing = units.get(unit.id)
+      if (existing) {
+        err(file, `duplicate id ${unit.id} (also in ${existing.file})`)
+        continue
+      }
+      units.set(unit.id, { unit, file, hash: createHash('sha256').update(bytes).digest('hex') })
+
+      const subject = subjectOf.get(subjectId)
+      if (!subject) err(file, `unknown subject ${subjectId}`)
+      else if (subject.hidden) err(file, `subject ${subjectId} is hidden`)
+      for (const id of unit.techniques) {
+        const owner = techniqueSubject.get(id)
+        if (!owner) err(file, `unknown technique ${id}`)
+        else if (owner !== subjectId)
+          err(file, `technique ${id} belongs to ${owner}, not ${subjectId}`)
+      }
+      this.checkCards(unit, file, problems, drillIds, err)
+    }
+
+    const courses: CourseFile[] = []
+    // unit id → where a course lists it
+    const listed = new Map<string, string>()
+    for (const path of coursePaths) {
+      const file = relative(root, path).split(sep).join('/')
+      let course: CourseFile
+      try {
+        course = await readJson<CourseFile>(path)
+      } catch (error) {
+        err(file, `invalid JSON: ${messageOf(error)}`)
+        continue
+      }
+      if (!validateCourse(course)) {
+        for (const e of lessonSchemaErrors(validateCourse.errors)) err(file, e)
+        continue
+      }
+      if (file !== `courses/${course.subject}.json`) {
+        err(file, `file name must be courses/${course.subject}.json`)
+      }
+      const subject = subjectOf.get(course.subject)
+      if (!subject) err(file, `unknown subject ${course.subject}`)
+      else if (subject.hidden) err(file, `subject ${course.subject} is hidden`)
+
+      const sectionIds = new Set<string>()
+      for (const section of course.sections) {
+        if (sectionIds.has(section.id)) err(file, `duplicate section id ${section.id}`)
+        sectionIds.add(section.id)
+        for (const id of section.units) {
+          const where = listed.get(id)
+          if (where) err(file, `section ${section.id}: unit ${id} is already in ${where}`)
+          listed.set(id, `${file} (${section.id})`)
+          if (invalid.has(id)) continue
+          if (!units.has(id)) err(file, `section ${section.id}: unknown unit ${id}`)
+          else if (!id.startsWith(`${course.subject}.`)) {
+            err(file, `section ${section.id}: unit ${id} isn't a ${course.subject} unit`)
+          }
+        }
+      }
+      courses.push(course)
+    }
+    for (const { unit, file } of units.values()) {
+      if (!listed.has(unit.id)) {
+        err(file, `unit ${unit.id} isn't in any course (courses/<subject>.json)`)
+      }
+    }
+
+    return { courses, units: [...units.values()] }
+  }
+
+  protected checkCards(
+    unit: UnitFile,
+    file: string,
+    problems: Map<string, LoadedProblem>,
+    drillIds: Set<string>,
+    err: (file: string, message: string) => void
+  ) {
+    const keys = new Set<string>()
+    for (const card of unit.cards) {
+      if (keys.has(card.key)) err(file, `duplicate card key ${card.key}`)
+      keys.add(card.key)
+      const at = `card ${card.key}`
+
+      if (card.type === 'question') {
+        const ids = card.options.map((o) => o.id)
+        if (new Set(ids).size !== ids.length) err(file, `${at}: duplicate option ids`)
+        for (const id of card.accepted) {
+          if (!ids.includes(id)) err(file, `${at}: accepted "${id}" is not an option`)
+        }
+        if (card.accepted.length >= ids.length) err(file, `${at}: every option is accepted`)
+        for (const field of ['options', 'why'] as const) {
+          for (const id of Object.keys(card.es?.[field] ?? {})) {
+            if (!ids.includes(id)) err(file, `${at}: es.${field} has no option ${id}`)
+          }
+        }
+      } else if (card.type === 'slots') {
+        checkSlots(card, file, at, err)
+      } else if (card.type === 'drill') {
+        if (!drillIds.has(card.algorithm)) {
+          err(file, `${at}: unknown drill ${card.algorithm} (drills/<subject>.json)`)
+        }
+      } else if (card.type === 'apply') {
+        for (const id of card.problems) {
+          const entry = problems.get(id)
+          if (!entry) {
+            err(file, `${at}: unknown problem ${id}`)
+            continue
+          }
+          const { problem } = entry
+          const intended = problem.answers.techniques.find((t) => t.role === 'intended')?.id
+          if (!intended || !unit.techniques.includes(intended)) {
+            err(file, `${at}: ${id}'s intended technique (${intended}) isn't one of the unit's`)
+          }
+          if (problem.deprecated) err(file, `${at}: ${id} is deprecated`)
+          else if (unit.status === 'ready' && problem.status !== 'ready') {
+            err(file, `${at}: the unit is ready but ${id} is a draft`)
+          }
+          const missing = missingSpanish(problem)
+          if (unit.status === 'ready' && missing.length) {
+            err(file, `${at}: the unit is ready but ${id} has no Spanish ${missing.join(', ')}`)
+          }
+        }
+      } else if (card.type === 'diagram') {
+        checkDiagram(card, file, at, err)
+      }
+    }
   }
 
   /**
@@ -383,6 +577,113 @@ export default class ContentLoader {
       }
     }
   }
+}
+
+/**
+ * What a lesson's apply step shows in Spanish that a problem's `es` doesn't
+ * translate yet (D-116). A ready unit's apply problems need all of it.
+ */
+export function missingSpanish(problem: ProblemFile): string[] {
+  const missing: string[] = []
+  if (!problem.es?.summary && problem.summary) missing.push('summary')
+  if (!problem.es?.explanation) missing.push('explanation')
+  for (const layer of problem.extraLayers ?? []) {
+    const es = problem.es?.layers?.[layer.key]
+    if (!es?.prompt) missing.push(`layers.${layer.key}.prompt`)
+    const options = layer.options.filter((o) => !es?.options?.[o.id]).map((o) => o.id)
+    if (options.length) missing.push(`layers.${layer.key}.options (${options.join(', ')})`)
+    if (!es?.explanation) missing.push(`layers.${layer.key}.explanation`)
+  }
+  return missing
+}
+
+/**
+ * A slots card (D-128): ids unique, each chip goes in a real slot or none
+ * (a fakeout), every slot takes exactly one chip, and `es` names real slots
+ * and chips. Mirrors validate.ts check 10.
+ */
+function checkSlots(
+  card: SlotsCard,
+  file: string,
+  at: string,
+  err: (file: string, message: string) => void
+) {
+  const slotIds = card.slots.map((s) => s.id)
+  const chipIds = card.chips.map((c) => c.id)
+  if (new Set(slotIds).size !== slotIds.length) err(file, `${at}: duplicate slot ids`)
+  if (new Set(chipIds).size !== chipIds.length) err(file, `${at}: duplicate chip ids`)
+  for (const chip of card.chips) {
+    if (chip.slot !== null && !slotIds.includes(chip.slot)) {
+      err(file, `${at}: chip ${chip.id} goes in slot "${chip.slot}", which doesn't exist`)
+    }
+  }
+  for (const id of slotIds) {
+    const n = card.chips.filter((c) => c.slot === id).length
+    if (n !== 1) err(file, `${at}: slot ${id} has ${n} chips; each slot takes exactly one`)
+  }
+  for (const id of Object.keys(card.es?.slots ?? {})) {
+    if (!slotIds.includes(id)) err(file, `${at}: es.slots has no slot ${id}`)
+  }
+  for (const field of ['chips', 'why'] as const) {
+    for (const id of Object.keys(card.es?.[field] ?? {})) {
+      if (!chipIds.includes(id)) err(file, `${at}: es.${field} has no chip ${id}`)
+    }
+  }
+}
+
+/**
+ * Data the schema can't check: indexes inside the size, one cellCost per
+ * cell, even grid rows, frames that match their row labels and mark their
+ * own cells.
+ */
+function checkDiagram(
+  card: DiagramCard,
+  file: string,
+  at: string,
+  err: (file: string, message: string) => void
+) {
+  if (card.kind === 'dp-1d') {
+    const { size, base, recurrence } = card.data
+    for (const index of Object.keys(base)) {
+      if (Number(index) >= size) err(file, `${at}: base index ${index} is outside size ${size}`)
+    }
+    for (const offset of recurrence.offsets) {
+      if (offset >= size) err(file, `${at}: offset ${offset} doesn't fit in size ${size}`)
+    }
+    const cellCost = recurrence.cellCost
+    if (cellCost && cellCost.length !== size) {
+      err(file, `${at}: cellCost has ${cellCost.length} numbers, but size is ${size}`)
+    }
+  } else if (card.kind === 'dp-2d') {
+    if (card.data.recurrence === 'paths') {
+      if (new Set(card.data.grid.map((row) => row.length)).size > 1) {
+        err(file, `${at}: grid rows have different lengths`)
+      }
+    }
+  } else {
+    const { rows, frames } = card.data
+    frames.forEach((frame, i) => {
+      if (rows && frame.cells.length !== rows.length) {
+        err(
+          file,
+          `${at}: frame ${i + 1} has ${frame.cells.length} rows, but rows names ${rows.length}`
+        )
+      }
+      for (const [r, c] of frame.mark ?? []) {
+        if (r >= frame.cells.length || c >= frame.cells[r].length) {
+          err(file, `${at}: frame ${i + 1} marks [${r}, ${c}], outside its cells`)
+        }
+      }
+    })
+  }
+}
+
+/**
+ * The unit schema picks a card's shape with if/then, so an "if" error is
+ * noise: the "then" errors say what's wrong (as in validate.ts).
+ */
+function lessonSchemaErrors(errors: ErrorObject[] | null | undefined) {
+  return (errors ?? []).filter((e) => e.keyword !== 'if').map(schemaMessage)
 }
 
 async function readJson<T = unknown>(path: string): Promise<T> {

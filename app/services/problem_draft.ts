@@ -247,6 +247,14 @@ export default class ProblemDraft {
       const words = leaks.map((w) => `"${w}"`).join(', ')
       warnings.push(`the statement names the technique (${words}), which gives the answer away`)
     }
+    const leaksEs = leakedWords(problem.es?.summary ?? '', true)
+    if (leaksEs.length) {
+      // The translation is ours, so this one can usually be reworded (D-116).
+      const words = leaksEs.map((w) => `"${w}"`).join(', ')
+      warnings.push(
+        `the Spanish statement names the technique (${words}), which gives the answer away`
+      )
+    }
     if (problem.status === 'ready' && !problem.constraints?.verified) {
       warnings.push('ready, but the constraints are not marked as verified')
     }

@@ -1,0 +1,54 @@
+{
+  "$schema": "../../schema/unit.schema.json",
+  "schemaVersion": 1,
+  "id": "dp.linear",
+  "techniques": ["dp.linear"],
+  "status": "ready",
+  "author": "massicomar",
+  "cards": [
+    {
+      "type": "idea",
+      "key": "idea",
+      "md": "**A DP** stores the answer for each smaller case:\n\n- `dp[i]` is the answer for i\n- each cell reads earlier cells",
+      "es": "**Una DP** guarda la respuesta de cada caso más pequeño:\n\n- `dp[i]` es la respuesta para i\n- cada celda lee celdas anteriores"
+    },
+    {
+      "type": "diagram",
+      "key": "stairs",
+      "kind": "dp-1d",
+      "data": { "size": 6, "base": { "0": 1, "1": 1 }, "recurrence": { "op": "sum", "offsets": [1, 2] } },
+      "caption": "Steps of 1 or 2: dp[i] = the ways to reach step i.",
+      "es": { "caption": "Escalones de a 1 o 2: dp[i] = las formas de llegar al escalón i." }
+    },
+    {
+      "type": "question",
+      "key": "trace",
+      "prompt": "With `dp[i] = dp[i − 1] + dp[i − 2]` and `dp[0] = dp[1] = 1`, what is `dp[5]`?",
+      "options": [
+        { "id": "a", "text": "8" },
+        { "id": "b", "text": "5", "why": "That's dp[4]." },
+        { "id": "c", "text": "13", "why": "That's dp[6]." }
+      ],
+      "accepted": ["a"],
+      "explanation": "1, 1, 2, 3, 5, 8.",
+      "es": {
+        "prompt": "Con `dp[i] = dp[i − 1] + dp[i − 2]` y `dp[0] = dp[1] = 1`, ¿cuánto vale `dp[5]`?",
+        "why": { "b": "Ese es dp[4]." },
+        "explanation": "1, 1, 2, 3, 5, 8."
+      }
+    },
+    { "type": "drill", "key": "drill", "algorithm": "graphs:bfs" },
+    {
+      "type": "signals",
+      "key": "signals",
+      "md": "Count the ways, one step at a time.",
+      "es": "Cuenta las formas, un paso a la vez."
+    },
+    {
+      "type": "recap",
+      "key": "recap",
+      "md": "- state\n- transition\n- base case",
+      "es": "- estado\n- transición\n- caso base"
+    }
+  ]
+}

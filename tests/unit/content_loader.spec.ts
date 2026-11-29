@@ -1,3 +1,5 @@
+import { mkdir } from 'node:fs/promises'
+import { join } from 'node:path'
 import { test } from '@japa/runner'
 import ContentLoader, { type LoadResult } from '#services/content_loader'
 import { ContentFixture } from '#tests/helpers/content_fixture'
@@ -180,5 +182,136 @@ test.group('ContentLoader', (group) => {
 
     assert.isFalse(result.ok)
     assert.isTrue(errorsOf(result).every((e) => e.startsWith('taxonomy.json')))
+  })
+})
+
+test.group('ContentLoader · lessons (validate.ts check 10)', (group) => {
+  let fixture: ContentFixture
+  const load = () => new ContentLoader().load(fixture.dir)
+  const LINEAR = 'units/dp/linear.json'
+  const COIN = 'units/dp/coin-change.json'
+  const COURSE = 'courses/dp.json'
+
+  group.each.setup(async () => {
+    fixture = await ContentFixture.create()
+    return () => fixture.cleanup()
+  })
+
+  test('loads the courses and units', async ({ assert }) => {
+    const result = await load()
+
+    assert.deepEqual(errorsOf(result), [])
+    if (!result.ok) return
+    assert.deepEqual(
+      result.content.courses.map((c) => c.subject),
+      ['dp']
+    )
+    assert.sameMembers(
+      result.content.units.map(({ unit, file }) => `${unit.id} ${file}`),
+      [`dp.linear ${LINEAR}`, `dp.coin-change ${COIN}`]
+    )
+  })
+
+  test('checks cards: keys, questions, drills, apply problems, diagrams', async ({ assert }) => {
+    await fixture.editJson(LINEAR, (u) => {
+      u.cards[1].data.base = { 7: 1 }
+      u.cards[2].accepted = ['a', 'b', 'c']
+      u.cards[2].es.why = { z: 'Nope.' }
+      u.cards[3].algorithm = 'graphs:nope'
+      u.cards[5].key = 'signals'
+    })
+    await fixture.editJson(COIN, (u) => {
+      u.cards[2].problems = ['fx-bfs', 'fx-missing']
+    })
+
+    const errors = errorsOf(await load())
+
+    assert.sameMembers(errors, [
+      `${LINEAR}: card stairs: base index 7 is outside size 6`,
+      `${LINEAR}: card trace: every option is accepted`,
+      `${LINEAR}: card trace: es.why has no option z`,
+      `${LINEAR}: card drill: unknown drill graphs:nope (drills/<subject>.json)`,
+      `${LINEAR}: duplicate card key signals`,
+      `${COIN}: card apply: fx-bfs's intended technique (graphs.bfs) isn't one of the unit's`,
+      `${COIN}: card apply: unknown problem fx-missing`,
+    ])
+  })
+
+  test('checks slots cards and cellCost (D-128)', async ({ assert }) => {
+    await fixture.editJson(COIN, (u) => {
+      const slots = u.cards[3]
+      slots.chips[1].slot = 'nope'
+      slots.chips[3].slot = 'base'
+      slots.chips.push({ id: 'a', text: 'Again', slot: null, why: 'Twice.' })
+      slots.es.slots.recurrence = 'Recurrencia'
+      slots.es.why.z = 'Nada.'
+      u.cards[4].data.recurrence.cellCost = [0, 1, 10]
+    })
+
+    const errors = errorsOf(await load())
+
+    assert.sameMembers(errors, [
+      `${COIN}: card parts: duplicate chip ids`,
+      `${COIN}: card parts: chip b goes in slot "nope", which doesn't exist`,
+      `${COIN}: card parts: slot transition has 0 chips; each slot takes exactly one`,
+      `${COIN}: card parts: slot base has 2 chips; each slot takes exactly one`,
+      `${COIN}: card parts: es.slots has no slot recurrence`,
+      `${COIN}: card parts: es.why has no chip z`,
+      `${COIN}: card cheapest: cellCost has 3 numbers, but size is 5`,
+    ])
+  })
+
+  test('a ready unit needs ready apply problems, fully in Spanish (D-116)', async ({ assert }) => {
+    await fixture.editJson(COIN, (u) => (u.status = 'ready'))
+    await fixture.editJson(COINS, (p) => (p.status = 'draft'))
+
+    const errors = errorsOf(await load())
+
+    assert.sameMembers(errors, [
+      `${COIN}: card apply: the unit is ready but fx-coins is a draft`,
+      `${COIN}: card apply: the unit is ready but fx-coins has no Spanish summary, ` +
+        'layers.dp-state.prompt, layers.dp-state.options (a, b), ' +
+        'layers.dp-transition.prompt, layers.dp-transition.options (a, b), ' +
+        'layers.dp-transition.explanation',
+    ])
+  })
+
+  test('checks where units live and which courses list them', async ({ assert }) => {
+    await fixture.editJson(COURSE, (c) => {
+      c.sections[0].units = ['dp.linear', 'dp.nope']
+      c.sections.push({ id: 'basico', name: 'Again', units: ['dp.linear'] })
+    })
+    await fixture.editJson(LINEAR, (u) => u.techniques.push('graphs.bfs'))
+
+    const errors = errorsOf(await load())
+
+    assert.sameMembers(errors, [
+      `${LINEAR}: technique graphs.bfs belongs to graphs, not dp`,
+      `${COURSE}: section basico: unknown unit dp.nope`,
+      `${COURSE}: duplicate section id basico`,
+      `${COURSE}: section basico: unit dp.linear is already in ${COURSE} (basico)`,
+      `${COIN}: unit dp.coin-change isn't in any course (courses/<subject>.json)`,
+    ])
+  })
+
+  test('reports schema errors without the if/then noise', async ({ assert }) => {
+    await fixture.editJson(LINEAR, (u) => (u.cards[0].extra = true))
+    await mkdir(join(fixture.dir, 'units/graphs'))
+    await fixture.writeJson('units/graphs/bfs.json', {
+      schemaVersion: 1,
+      id: 'graphs.bfs',
+      techniques: ['graphs.bfs'],
+      status: 'draft',
+      author: 'massicomar',
+      cards: [{ type: 'idea', key: 'idea', md: 'BFS.' }],
+    })
+
+    const errors = errorsOf(await load())
+
+    // The course doesn't also call the broken unit unknown.
+    assert.sameMembers(errors, [
+      `${LINEAR}: schema /cards/0 must NOT have additional properties ("extra")`,
+      "units/graphs/bfs.json: unit graphs.bfs isn't in any course (courses/<subject>.json)",
+    ])
   })
 })

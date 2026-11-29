@@ -1,18 +1,32 @@
 import { inject } from '@adonisjs/core'
 import { DateTime } from 'luxon'
 import Attempt from '#models/attempt'
+import CardAttempt from '#models/card_attempt'
 import DrillAttempt from '#models/drill_attempt'
 import Lesson from '#models/lesson'
 import type Player from '#models/player'
 import type Problem from '#models/problem'
+import Unit from '#models/unit'
 import AnswerGrader from '#services/answer_grader'
+import {
+  gradeSlots,
+  questionFromCard,
+  questionFromDrill,
+  slotsFeedback,
+  slotsFromCard,
+  type CardQuestion,
+  type SlotsCheck,
+  type SlotsFeedback,
+} from '#services/card_questions'
 import Catalog, { type ProblemBundle, type Taxonomy } from '#services/catalog'
+import { diagramFor, type Diagram } from '#services/diagram_steps'
 import DrillBuilder, { type Drill } from '#services/drill_builder'
 import DrillCatalog from '#services/drill_catalog'
 import DrillPlanner, { planDrillsOnly, planItems } from '#services/drill_planner'
 import LessonPlanner from '#services/lesson_planner'
 import type { ReportTarget } from '#services/problem_reports'
 import QuestionBuilder, { type Question } from '#services/question_builder'
+import type { UnitCard } from '#types/content'
 import { DRILL_KINDS, type LessonItem } from '#types/drills'
 import type { Outcome, Selection } from '#types/play'
 
@@ -38,7 +52,16 @@ interface PlayBase {
   subjectNames: string[]
   isLastItem: boolean
   /** What the button after the feedback says. */
-  next: 'continue' | 'nextProblem' | 'seeResults'
+  next: 'continue' | 'nextProblem' | 'seeResults' | 'finish'
+  /** A lesson of Lecciones: which one. Null in a round. */
+  unit: UnitInfo | null
+}
+
+export interface UnitInfo {
+  id: string
+  subjectId: string
+  /** Its techniques' names (they stay English, D-115). */
+  name: string
 }
 
 export interface ProblemPlay extends PlayBase {
@@ -62,9 +85,40 @@ export interface DrillPlay extends PlayBase {
   feedback: DrillFeedback | null
 }
 
-export type PlayState = ProblemPlay | DrillPlay
+/**
+ * A lesson card: something to read (idea, diagram, signals, recap) or a
+ * check (question, slots, drill) with its feedback once answered.
+ */
+export interface CardPlay extends PlayBase {
+  type: 'card'
+  card: Exclude<UnitCard, { type: 'apply' }>
+  /** A question that came back because it was missed. */
+  review: boolean
+  /** The first of those: the page says why they're back. */
+  firstReview: boolean
+  /** Question and drill cards. */
+  question: CardQuestion | null
+  /** A slots card (D-128). */
+  slots: SlotsCheck | null
+  attempt: CardAttempt | null
+  feedback: CardFeedback | null
+  slotsFeedback: SlotsFeedback | null
+  diagram: Diagram | null
+  /** The diagram step shown first (?step= without JavaScript). */
+  diagramStep: number
+  /** The previous item is a card too, so "Back" can return to it. */
+  canGoBack: boolean
+}
 
-type Mark = 'right' | 'overkill' | 'picked-wrong' | 'none'
+export interface CardFeedback {
+  outcome: Outcome
+  options: { option: CardQuestion['options'][number]; mark: Mark; picked: boolean }[]
+  picked: CardQuestion['options'][number] | null
+}
+
+export type PlayState = ProblemPlay | DrillPlay | CardPlay
+
+export type Mark = 'right' | 'overkill' | 'picked-wrong' | 'none'
 
 /**
  * The answered question, ready to display: which options to color and what
@@ -75,6 +129,7 @@ export interface Feedback {
   options: {
     id: string
     text: string
+    textEs: string | null
     /** right: correct answer · overkill: works but heavier · picked-wrong: the player's wrong pick */
     mark: Mark
     picked: boolean
@@ -83,6 +138,7 @@ export interface Feedback {
   pickedWhy: string | null
   pickedWhyEs: string | null
   expectedText: string
+  expectedTextEs: string | null
   explanation: string | null
   explanationEs: string | null
 }
@@ -120,6 +176,34 @@ interface ProblemPosition {
   steps: ProblemBundle['layers']
   step: ProblemBundle['layers'][number]
   attempts: Attempt[]
+  /** A lesson's apply step: the technique options it offers. */
+  techniques: string[] | null
+}
+
+interface CardPosition {
+  type: 'card'
+  lesson: Lesson
+  itemIndex: number
+  unit: Unit
+  card: Exclude<UnitCard, { type: 'apply' }>
+  review: boolean
+  /** Question and drill cards; null for the ones you read. */
+  question: CardQuestion | null
+  slots: SlotsCheck | null
+  attempt: CardAttempt | null
+}
+
+/**
+ * The end of a lesson of Lecciones (plan §12.5).
+ */
+export interface UnitSummary {
+  lesson: Lesson
+  unit: UnitInfo
+  /** Question, slots and drill cards right the first time they were asked. */
+  firstTry: { right: number; total: number }
+  /** Questions that came back at the end (each counted once). */
+  reviewed: number
+  problems: LessonSummary['problems']
 }
 
 interface DrillPosition {
@@ -130,7 +214,7 @@ interface DrillPosition {
   attempt: DrillAttempt | null
 }
 
-type Position = ProblemPosition | DrillPosition
+type Position = ProblemPosition | DrillPosition | CardPosition
 
 const KIND_LABELS: Record<string, string> = {
   'subject': 'Subject',
@@ -197,6 +281,8 @@ export default class LessonFlow {
 
     return Lesson.create({
       playerId: player.id,
+      mode: 'practice',
+      unitId: null,
       subjectIds: selection.subjects,
       tiers: selection.tiers,
       includeCommunity: selection.includeCommunity,
@@ -216,11 +302,16 @@ export default class LessonFlow {
   /**
    * Null once the lesson is done.
    */
-  async state(lesson: Lesson): Promise<PlayState | null> {
+  /**
+   * `diagramStep`: which step of a diagram card to show first (the page's
+   * links work without JavaScript).
+   */
+  async state(lesson: Lesson, diagramStep = 0): Promise<PlayState | null> {
     const position = await this.position(lesson)
     if (!position) return null
 
     const taxonomy = position.type === 'problem' ? position.taxonomy : await this.catalog.taxonomy()
+    const unit = lesson.isUnit ? await this.unitInfo(lesson, taxonomy) : null
     const cursor = lesson.cursorItem
     const isLastItem = cursor === lesson.items.length - 1
     const nextIsProblem = lesson.items[cursor + 1]?.type === 'problem'
@@ -228,20 +319,55 @@ export default class LessonFlow {
       .slice(0, cursor)
       .flatMap((item) => (item.type === 'problem' ? [item.id] : []))
     const subjects = await this.catalog.intendedSubjects(played)
+    // A lesson stays on its line: every finished stop takes its color.
+    const doneColor = (item: LessonItem) =>
+      unit ? unit.subjectId : item.type === 'problem' ? (subjects.get(item.id) ?? null) : null
     const base = {
       lesson,
+      unit,
       stepToken: stepToken(position),
       progress: lesson.items.map((item, i) => ({
         state:
           i < cursor ? ('done' as const) : i === cursor ? ('current' as const) : ('todo' as const),
         drill: item.type === 'drill',
-        subjectId: i < cursor && item.type === 'problem' ? (subjects.get(item.id) ?? null) : null,
+        subjectId: i < cursor ? doneColor(item) : null,
       })),
       problemCount: lesson.problemIds.length,
       subjectNames: lesson.subjectIds.map((id) => taxonomy.subjectById.get(id)?.name ?? id),
       isLastItem,
     }
-    const after = isLastItem ? 'seeResults' : nextIsProblem ? 'nextProblem' : 'continue'
+    const after = isLastItem
+      ? unit
+        ? 'finish'
+        : 'seeResults'
+      : nextIsProblem
+        ? 'nextProblem'
+        : 'continue'
+
+    if (position.type === 'card') {
+      const { card, question, slots, attempt, review, itemIndex } = position
+      const diagram = card.type === 'diagram' ? diagramFor(card) : null
+      const previous = lesson.items[itemIndex - 1]
+      return {
+        ...base,
+        type: 'card',
+        next: after,
+        card,
+        review,
+        firstReview: review && !(previous?.type === 'card' && previous.review),
+        question,
+        slots,
+        attempt,
+        feedback: question && attempt ? cardFeedbackFor(question, attempt) : null,
+        slotsFeedback:
+          slots && attempt ? slotsFeedback(slots, attempt.outcome, attempt.chosen) : null,
+        diagram,
+        diagramStep: diagram
+          ? Math.min(Math.max(0, Math.trunc(diagramStep) || 0), diagram.steps.length - 1)
+          : 0,
+        canGoBack: previous?.type === 'card',
+      }
+    }
 
     if (position.type === 'drill') {
       return {
@@ -274,9 +400,29 @@ export default class LessonFlow {
     }
   }
 
-  async answer(lesson: Lesson, step: string, chosen: string) {
+  /**
+   * `chosen` is the picked option; a slots card sends `placement` instead
+   * (slot id → chip id) and is only graded once every slot is filled.
+   */
+  async answer(
+    lesson: Lesson,
+    step: string,
+    chosen: string,
+    placement: Record<string, unknown> | null = null
+  ) {
     const position = await this.openPosition(lesson, step)
     if (!position) return
+    if (position.type === 'card' && position.slots) {
+      const graded = gradeSlots(position.slots, placement)
+      if (graded) await this.recordCard(position, graded.outcome, graded.chosen)
+      return
+    }
+    if (position.type === 'card') {
+      const option = position.question?.options.find((o) => o.id === chosen)
+      if (!option) return
+      await this.recordCard(position, option.role === 'correct' ? 'correct' : 'wrong', chosen)
+      return
+    }
     if (position.type === 'drill') {
       const option = position.drill.options.find((o) => o.id === chosen)
       if (!option) return
@@ -291,7 +437,8 @@ export default class LessonFlow {
   async giveUp(lesson: Lesson, step: string) {
     const position = await this.openPosition(lesson, step)
     if (!position) return
-    if (position.type === 'drill') await this.recordDrill(position, 'gave_up', null)
+    if (position.type === 'card') await this.recordCard(position, 'gave_up', null)
+    else if (position.type === 'drill') await this.recordDrill(position, 'gave_up', null)
     else await this.record(position, 'gave_up', null)
   }
 
@@ -301,7 +448,8 @@ export default class LessonFlow {
    */
   async skip(lesson: Lesson) {
     const position = await this.position(lesson)
-    if (!position) return
+    // A lesson's cards aren't skipped: questions come back until they're right.
+    if (!position || position.type === 'card') return
     if (position.type === 'drill') {
       if (!position.attempt) await this.recordDrill(position, 'skipped', null, false)
     } else {
@@ -314,11 +462,19 @@ export default class LessonFlow {
   }
 
   /**
-   * After feedback: next layer, next item, or the end of the lesson.
+   * After feedback: next layer, next item, or the end of the lesson. A card
+   * you read has no answer to check, so its form carries the step token, and
+   * a repeated click can't skip the next card.
    */
-  async continue(lesson: Lesson) {
+  async continue(lesson: Lesson, step: string | null = null) {
     const position = await this.position(lesson)
     if (!position) return
+    if (position.type === 'card') {
+      if (step !== stepToken(position)) return
+      if (asks(position) && !position.attempt) return
+      await this.advance(lesson, true)
+      return
+    }
     if (position.type === 'drill') {
       if (position.attempt) await this.advance(lesson, true)
       return
@@ -327,6 +483,44 @@ export default class LessonFlow {
     if (!answered) return
     const isLast = position.steps.indexOf(position.step) === position.steps.length - 1
     await this.advance(lesson, isLast)
+  }
+
+  /**
+   * "Back" on a lesson card: the previous card, as it was left (an answered
+   * question shows its feedback). Not into an apply problem.
+   */
+  async back(lesson: Lesson, step: string) {
+    const position = await this.position(lesson)
+    if (position?.type !== 'card' || stepToken(position) !== step) return
+    if (lesson.items[position.itemIndex - 1]?.type !== 'card') return
+    lesson.cursorItem -= 1
+    lesson.cursorLayer = 0
+    lesson.layerStartedAt = DateTime.now()
+    await lesson.save()
+  }
+
+  async unitSummary(lesson: Lesson): Promise<UnitSummary> {
+    const [taxonomy, attempts, rounds] = await Promise.all([
+      this.catalog.taxonomy(),
+      CardAttempt.query().where('lesson_id', lesson.id),
+      this.summary(lesson),
+    ])
+    const firstAsked = attempts.filter((a) => {
+      const item = lesson.items[a.itemIndex]
+      return item?.type === 'card' && !item.review
+    })
+    return {
+      lesson,
+      unit: (await this.unitInfo(lesson, taxonomy))!,
+      firstTry: {
+        right: firstAsked.filter((a) => a.outcome === 'correct').length,
+        total: firstAsked.length,
+      },
+      reviewed: new Set(
+        lesson.items.flatMap((item) => (item.type === 'card' && item.review ? [item.key] : []))
+      ).size,
+      problems: rounds.problems,
+    }
   }
 
   async summary(lesson: Lesson): Promise<LessonSummary> {
@@ -405,6 +599,12 @@ export default class LessonFlow {
     const item = Number.isInteger(itemIndex) ? lesson.items[itemIndex] : undefined
     if (!item || !reached(itemIndex)) return null
 
+    if (item.type === 'card') {
+      const unit = lesson.unitId ? await Unit.find(lesson.unitId) : null
+      if (!unit) return null
+      return { type: 'card', unitId: unit.id, cardKey: item.key }
+    }
+
     if (item.type === 'drill') {
       const drill = await this.drill(lesson, itemIndex)
       if (!drill) return null
@@ -424,7 +624,9 @@ export default class LessonFlow {
       this.catalog.taxonomy(),
       this.catalog.bundle(problemId),
     ])
-    const layer = this.builder.steps(bundle, lesson.subjectIds, taxonomy)[stepIndex]
+    const layer = this.builder.steps(bundle, lesson.subjectIds, taxonomy, item.techniques ?? null)[
+      stepIndex
+    ]
     return {
       type: 'problem',
       problemId,
@@ -432,7 +634,14 @@ export default class LessonFlow {
     }
   }
 
-  protected question({ lesson, bundle, taxonomy, step, attempts }: ProblemPosition): Question {
+  protected question({
+    lesson,
+    bundle,
+    taxonomy,
+    step,
+    attempts,
+    techniques,
+  }: ProblemPosition): Question {
     const subjectAttempt = attempts.find((a) => a.layerId === `${bundle.problem.id}:subject`)
     return this.builder.build(step, {
       bundle,
@@ -440,7 +649,42 @@ export default class LessonFlow {
       sessionSubjects: lesson.subjectIds,
       seed: `${lesson.id}:${step.id}`,
       subjectAnswer: subjectAttempt?.chosen ?? null,
+      techniques,
     })
+  }
+
+  protected async unitInfo(lesson: Lesson, taxonomy: Taxonomy): Promise<UnitInfo | null> {
+    const unit = lesson.unitId ? await Unit.find(lesson.unitId) : null
+    if (!unit) return null
+    return {
+      id: unit.id,
+      subjectId: unit.subjectId,
+      name: unit.techniqueIds.map((id) => taxonomy.techniqueById.get(id)?.name ?? id).join(' · '),
+    }
+  }
+
+  /**
+   * A question or drill card as asked at this item. Null for a card you
+   * read, or a drill whose algorithm left the repo.
+   */
+  protected async cardQuestion(
+    lesson: Lesson,
+    itemIndex: number,
+    card: UnitCard
+  ): Promise<CardQuestion | null> {
+    if (card.type === 'question') {
+      return questionFromCard(card, `${lesson.id}:card:${itemIndex}`)
+    }
+    if (card.type !== 'drill') return null
+    const algorithm = await this.drillCatalog.algorithm(card.algorithm)
+    const drill = algorithm
+      ? this.drillBuilder.build('algorithm-big-o', {
+          table: null,
+          algorithm,
+          seed: `${lesson.id}:drill:${itemIndex}`,
+        })
+      : null
+    return drill ? questionFromDrill(drill) : null
   }
 
   /**
@@ -476,10 +720,54 @@ export default class LessonFlow {
           this.catalog.bundle(item.id),
           Attempt.query().where('lesson_id', lesson.id).where('problem_id', item.id),
         ])
-        const steps = this.builder.steps(bundle, lesson.subjectIds, taxonomy)
+        const techniques = item.techniques ?? null
+        const steps = this.builder.steps(bundle, lesson.subjectIds, taxonomy, techniques)
         // Content can change mid-lesson; never point past the last layer.
         const step = steps[Math.min(lesson.cursorLayer, steps.length - 1)]
-        return { type: 'problem', lesson, itemIndex, taxonomy, bundle, steps, step, attempts }
+        return {
+          type: 'problem',
+          lesson,
+          itemIndex,
+          taxonomy,
+          bundle,
+          steps,
+          step,
+          attempts,
+          techniques,
+        }
+      }
+
+      if (item.type === 'card') {
+        // A card whose unit or key left the repo is passed over, like a drill.
+        const unit = lesson.unitId ? await Unit.find(lesson.unitId) : null
+        const card = unit?.card(item.key)
+        if (unit && card && card.type !== 'apply') {
+          const question = await this.cardQuestion(lesson, itemIndex, card)
+          const slots =
+            card.type === 'slots' ? slotsFromCard(card, `${lesson.id}:card:${itemIndex}`) : null
+          if (question || card.type !== 'drill') {
+            const attempt =
+              question || slots
+                ? await CardAttempt.query()
+                    .where('lesson_id', lesson.id)
+                    .where('item_index', itemIndex)
+                    .first()
+                : null
+            return {
+              type: 'card',
+              lesson,
+              itemIndex,
+              unit,
+              card,
+              review: Boolean(item.review),
+              question,
+              slots,
+              attempt,
+            }
+          }
+        }
+        await this.advance(lesson, true)
+        continue
       }
 
       const drill = await this.drill(lesson, itemIndex)
@@ -502,6 +790,7 @@ export default class LessonFlow {
   protected async openPosition(lesson: Lesson, token: string) {
     const position = await this.position(lesson)
     if (!position || stepToken(position) !== token) return null
+    if (position.type === 'card') return asks(position) && !position.attempt ? position : null
     if (position.type === 'drill') return position.attempt ? null : position
     if (position.attempts.some((a) => a.layerId === position.step.id)) return null
     return position
@@ -554,6 +843,37 @@ export default class LessonFlow {
     }
   }
 
+  /**
+   * A question or slots card's answer. A wrong one (or a give-up) comes back at the
+   * end of the lesson as a new item, until it's answered right (plan §12.5).
+   */
+  protected async recordCard(
+    { lesson, itemIndex, unit, card }: CardPosition,
+    outcome: Outcome,
+    chosen: string | null
+  ) {
+    try {
+      await CardAttempt.create({
+        playerId: lesson.playerId,
+        lessonId: lesson.id,
+        itemIndex,
+        unitId: unit.id,
+        cardKey: card.key,
+        chosen,
+        outcome,
+        msTaken: msSince(lesson),
+      })
+    } catch (error) {
+      // Unique (lesson_id, item_index): a concurrent submit already recorded it.
+      if (!String((error as Error).message).includes('UNIQUE')) throw error
+      return
+    }
+    if (outcome !== 'correct') {
+      lesson.items = [...lesson.items, { type: 'card', key: card.key, review: true }]
+      await lesson.save()
+    }
+  }
+
   protected async advance(lesson: Lesson, nextItem: boolean) {
     if (nextItem) {
       lesson.cursorItem += 1
@@ -572,6 +892,24 @@ export default class LessonFlow {
 
 function msSince(lesson: Lesson) {
   return Math.round(-lesson.layerStartedAt.diffNow().as('milliseconds'))
+}
+
+function cardFeedbackFor(question: CardQuestion, attempt: CardAttempt): CardFeedback {
+  const picked = question.options.find((o) => o.id === attempt.chosen) ?? null
+  return {
+    outcome: attempt.outcome,
+    options: question.options.map((option) => ({
+      option,
+      mark: mark(option.role, option.id === attempt.chosen),
+      picked: option.id === attempt.chosen,
+    })),
+    picked,
+  }
+}
+
+/** A card with an answer to give: question, slots or drill. */
+function asks(position: CardPosition) {
+  return position.question !== null || position.slots !== null
 }
 
 function stepToken(position: Position) {
@@ -594,6 +932,7 @@ function feedbackFor(question: Question, attempt: Attempt): Feedback {
       return {
         id: option.id,
         text: option.text,
+        textEs: option.textEs ?? null,
         mark: mark(option.role, isPicked),
         picked: isPicked,
       }
@@ -601,6 +940,7 @@ function feedbackFor(question: Question, attempt: Attempt): Feedback {
     pickedWhy: picked?.why ?? null,
     pickedWhyEs: picked?.whyEs ?? null,
     expectedText: question.expected.text,
+    expectedTextEs: question.expected.textEs ?? null,
     explanation: question.explanation,
     explanationEs: question.explanationEs,
   }

@@ -1,0 +1,67 @@
+@layouts.main({ title: course.subject.name })
+  @let(l = line(course.subject.id))
+  {{--
+    One line of Lecciones as a plain list (L3). The Metro map with the line
+    view and the station sheet replace it in L4. Stations are never locked:
+    the order is a suggestion.
+  --}}
+  <div class="page-head line-head line--{{ l.id }}">
+    <p class="line-head__kicker">
+      <span class="line-badge" aria-hidden="true">{{ l.code }}</span>
+      {{ t('messages.learn.kicker') }}
+    </p>
+    <h1 lang="en">{{ course.subject.name }}</h1>
+    <p>{{ t('messages.learn.progress', { done: course.learned, total: course.total }) }} · {{ t('messages.learn.intro') }}</p>
+  </div>
+
+  @let(number = 0)
+  @each(section in course.sections)
+    <section class="stations line--{{ l.id }}" aria-labelledby="section-{{ section.id }}">
+      <h2 class="stations__title" id="section-{{ section.id }}">{{ localized(section.name, section.nameEs) }}</h2>
+      <ol class="stations__list">
+        @each(entry in section.units)
+          @assign(number = number + 1)
+          <li class="station station--{{ entry.state }}">
+            <span class="station__dot" aria-hidden="true"></span>
+            <div class="station__body">
+              <p class="station__meta">
+                {{ t('messages.learn.station', { number }) }}
+                <span class="station__state">{{ t(`messages.learn.states.${entry.state}`) }}</span>
+                @if(entry.unit.status === 'draft')
+                  <span class="badge">{{ t('messages.learn.draft') }}</span>
+                @end
+              </p>
+              <h3 class="station__name" lang="en">{{ entry.name }}</h3>
+              <p class="station__counts">
+                {{
+                  entry.problemCount
+                    ? t('messages.learn.counts', { questions: entry.questionCount, problems: entry.problemCount })
+                    : t('messages.learn.countsNoProblems', { questions: entry.questionCount })
+                }}
+              </p>
+            </div>
+            <form method="post" action="/aprender/{{ entry.unit.id }}/empezar" class="station__go">
+              {{ csrfField() }}
+              <button
+                type="submit"
+                class="button {{ entry.state === 'learned' ? '' : 'button--primary' }}"
+              >
+                {{
+                  t(
+                    entry.state === 'started'
+                      ? 'messages.learn.resume'
+                      : entry.state === 'learned'
+                        ? 'messages.learn.repeat'
+                        : 'messages.learn.start',
+                  )
+                }}
+              </button>
+            </form>
+          </li>
+        @end
+      </ol>
+    </section>
+  @end
+
+  <p><a href="/">{{ t('messages.learn.home') }}</a></p>
+@end

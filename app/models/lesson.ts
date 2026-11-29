@@ -4,13 +4,15 @@ import Attempt from '#models/attempt'
 import Player from '#models/player'
 import type { Tier } from '#types/content'
 import type { DrillKind, LessonItem } from '#types/drills'
-import type { Selection } from '#types/play'
+import type { LessonMode, Selection } from '#types/play'
 import { belongsTo, column, hasMany } from '@adonisjs/lucid/orm'
 import type { BelongsTo, HasMany } from '@adonisjs/lucid/types/relations'
 
 /**
- * Up to 5 problems drawn from a selection, with drills between them unless
- * the player turned them off (a "round" in the UI). A Custom round can also
+ * A round, or a lesson of Lecciones (`mode`, below).
+ *
+ * A round: up to 5 problems drawn from a selection, with drills between them
+ * unless the player turned them off. A Custom round can also
  * be drills only. `items` is the order they're played in;
  * `cursorItem` indexes it and `cursorLayer` indexes the layers asked for the
  * current problem (see QuestionBuilder.steps). Both live in the row, so a
@@ -18,6 +20,12 @@ import type { BelongsTo, HasMany } from '@adonisjs/lucid/types/relations'
  */
 export default class Lesson extends LessonSchema {
   declare status: 'active' | 'done'
+
+  /**
+   * practice: a round (anonymous or Custom). unit: a lesson of Lecciones,
+   * its cards and apply problems in `items`.
+   */
+  declare mode: LessonMode
 
   @column(jsonColumn)
   declare subjectIds: string[]
@@ -71,5 +79,9 @@ export default class Lesson extends LessonSchema {
 
   get isDone() {
     return this.status === 'done'
+  }
+
+  get isUnit() {
+    return this.mode === 'unit'
   }
 }

@@ -23,6 +23,7 @@ router
     router.post('/give-up', [controllers.Lessons, 'giveUp']).as('lessons.give_up')
     router.post('/skip', [controllers.Lessons, 'skip']).as('lessons.skip')
     router.post('/continue', [controllers.Lessons, 'continue']).as('lessons.continue')
+    router.post('/back', [controllers.Lessons, 'back']).as('lessons.back')
     router.post('/next', [controllers.Lessons, 'next']).as('lessons.next')
     router.get('/summary', [controllers.Lessons, 'summary']).as('lessons.summary')
     router.get('/report', [controllers.Lessons, 'report']).as('lessons.report')
@@ -46,6 +47,14 @@ router
   .group(() => {
     router.get('/cuenta', [controllers.Account, 'show']).as('account.show')
     router.post('/cuenta/borrar', [controllers.Account, 'destroy']).as('account.destroy')
+  })
+  .use(middleware.auth())
+
+// Lecciones (plan §12.5); the map at /aprender comes with L4
+router
+  .group(() => {
+    router.get('/aprender/:subject', [controllers.Learn, 'line']).as('learn.line')
+    router.post('/aprender/:unit/empezar', [controllers.Learn, 'start']).as('learn.start')
   })
   .use(middleware.auth())
 

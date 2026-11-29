@@ -97,11 +97,34 @@ export const LEAK_WORDS = [
 ]
 
 /**
- * Technique words found in a summary, as whole words (same matching as CI).
+ * Checked in the Spanish statement (es.summary) too, with the English list
+ * (D-116).
  */
-export function leakedWords(summary: string): string[] {
+export const LEAK_WORDS_ES = [
+  'programación dinámica',
+  'mochila',
+  'búsqueda binaria',
+  'búsqueda ternaria',
+  'divide y vencerás',
+  'árbol de segmentos',
+  'criba',
+  'dos punteros',
+  'ventana deslizante',
+  'suma de prefijos',
+  'sumas de prefijos',
+  'árbol generador',
+  'orden topológico',
+  'voraz',
+]
+
+/**
+ * Technique words found in a summary, as whole words (same matching as CI).
+ * `spanish` checks es.summary: the English words plus the Spanish ones.
+ */
+export function leakedWords(summary: string, spanish = false): string[] {
   const text = summary.toLowerCase()
-  return LEAK_WORDS.filter((word) => {
+  const words = spanish ? [...LEAK_WORDS, ...LEAK_WORDS_ES] : LEAK_WORDS
+  return words.filter((word) => {
     const escaped = word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
     return new RegExp(`(^|[^a-z0-9])${escaped}([^a-z0-9]|$)`).test(text)
   })

@@ -1,16 +1,18 @@
 {{--
-  The whole round area. Every form posts normally (works without JS) and
+  The whole round (or lesson) area. Every form posts normally (works without JS) and
   HTMX swaps this element with the server's response. The progress bar is the
   round's route: finished problems take their subject's line color.
 --}}
-@let(meta = play.lesson.drillsOnly
-  ? t('messages.drills.numberOf', {
-      number: play.lesson.cursorItem + 1,
-      count: play.lesson.items.length,
-    })
-  : play.type === 'drill'
-    ? t('messages.drills.label')
-    : t('messages.play.problemOf', { number: play.problemNumber, count: play.problemCount }))
+@let(meta = play.unit
+  ? play.unit.name
+  : play.lesson.drillsOnly
+    ? t('messages.drills.numberOf', {
+        number: play.lesson.cursorItem + 1,
+        count: play.lesson.items.length,
+      })
+    : play.type === 'drill'
+      ? t('messages.drills.label')
+      : t('messages.play.problemOf', { number: play.problemNumber, count: play.problemCount }))
 <div id="play" class="play play--{{ play.type }}">
   <header class="play__top">
     <ol class="progress" aria-label="{{ meta }}">
@@ -21,7 +23,7 @@
       @end
     </ol>
     <div class="play__meta">
-      <span class="play__count">{{ meta }}</span>
+      <span class="play__count {{ play.unit ? 'play__count--unit' : '' }}" {{{ play.unit ? 'lang="en"' : '' }}}>{{ meta }}</span>
       <span class="play__lines">
         @each((name, i) in play.subjectNames)
           @let(l = line(play.lesson.subjectIds[i]))
@@ -33,7 +35,9 @@
       </span>
     </div>
   </header>
-  @if(play.type === 'drill')
+  @if(play.type === 'card')
+    @include('partials/play_card')
+  @elseif(play.type === 'drill')
     @include('partials/play_drill')
   @else
     @include('partials/play_problem')
