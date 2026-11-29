@@ -222,7 +222,7 @@ export class ProblemSubjectSchema extends BaseModel {
 }
 
 export class ProblemSchema extends BaseModel {
-  static $columns = ['author', 'collection', 'constraintsText', 'constraintsVerified', 'contentHash', 'deprecated', 'difficultyScale', 'difficultyValue', 'distractors', 'explanationEs', 'explanationMd', 'id', 'pairWith', 'source', 'sourcePath', 'status', 'summaryEs', 'summaryMd', 'syncedAt', 'tier', 'title', 'traps', 'trapsEs', 'url'] as const
+  static $columns = ['author', 'collection', 'constraintsText', 'constraintsVerified', 'contentHash', 'deprecated', 'difficultyScale', 'difficultyValue', 'distractors', 'explanationEs', 'explanationMd', 'id', 'license', 'pairWith', 'source', 'sourcePath', 'status', 'summaryEs', 'summaryMd', 'syncedAt', 'tier', 'title', 'traps', 'trapsEs', 'url'] as const
   $columns = ProblemSchema.$columns
   @column()
   declare author: string
@@ -248,6 +248,8 @@ export class ProblemSchema extends BaseModel {
   declare explanationMd: string
   @column({ isPrimary: true })
   declare id: string
+  @column()
+  declare license: any | null
   @column()
   declare pairWith: any
   @column()

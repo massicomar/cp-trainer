@@ -8,6 +8,9 @@
   "title": "Fixture Message Route",
   "source": "CSES",
   "url": "https://cses.fi/problemset/task/1667",
+  "license": {
+    "id": "cc-by-nc-sa-4.0"
+  },
   "difficulty": {
     "tier": "hard",
     "scale": "estimate",

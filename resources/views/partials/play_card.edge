@@ -31,8 +31,11 @@
     @if(play.firstReview)
       <p class="notice notice--warn">{{ t('messages.lesson.reviewIntro') }}</p>
     @end
+
     <div class="board {{ q.kind === 'drill' ? 'board--drill' : '' }}">
-      <p class="board__step">{{ q.kind === 'drill' && !play.review ? t('messages.lesson.eyebrow.drill') : eyebrow }}</p>
+      <p class="board__step">
+        {{ q.kind === 'drill' && !play.review ? t('messages.lesson.eyebrow.drill') : eyebrow }}
+      </p>
       @if(q.kind === 'drill')
         <h2 class="layer__prompt">{{{ math(t(q.promptMessage.key, q.promptMessage.params)) }}}</h2>
       @else
@@ -41,7 +44,6 @@
         </div>
       @end
     </div>
-
     @if(!play.feedback)
       <form
         class="options"
@@ -54,7 +56,13 @@
         {{ csrfField() }}
         <input type="hidden" name="step" value="{{ play.stepToken }}" />
         @each(option in q.options)
-          <button type="submit" name="option" value="{{ option.id }}" class="option" lang="{{ localizedLang(option.textEs) }}">
+          <button
+            type="submit"
+            name="option"
+            value="{{ option.id }}"
+            class="option"
+            lang="{{ localizedLang(option.textEs) }}"
+          >
             <span class="option__text">
               @if(q.kind === 'drill')
                 {{{ math(option.text) }}}
@@ -73,7 +81,11 @@
               @if(q.kind === 'drill')
                 {{{ math(entry.option.text) }}}
               @else
-                {{{ lessonInline(localized(entry.option.text, entry.option.textEs)) }}}
+                {{{
+                  lessonInline(
+                    localized(entry.option.text, entry.option.textEs),
+                  )
+                }}}
               @end
             </span>
             @if(entry.picked)
@@ -88,7 +100,13 @@
           <p class="verdict__title">{{ t('messages.play.verdict.correct') }}</p>
         @else
           <p class="verdict__title">
-            {{ t(play.feedback.outcome === 'wrong' ? 'messages.play.verdict.wrong' : 'messages.play.verdict.gaveUp') }}
+            {{
+              t(
+                play.feedback.outcome === 'wrong'
+                  ? 'messages.play.verdict.wrong'
+                  : 'messages.play.verdict.gaveUp',
+              )
+            }}
           </p>
           <p class="verdict__answer" lang="{{ localizedLang(q.expected.textEs) }}">
             @if(q.kind === 'drill')
@@ -100,7 +118,11 @@
         @end
         @if(play.feedback.picked && play.feedback.picked.why)
           <p class="verdict__why" lang="{{ localizedLang(play.feedback.picked.whyEs) }}">
-            {{{ lessonInline(localized(play.feedback.picked.why, play.feedback.picked.whyEs)) }}}
+            {{{
+              lessonInline(
+                localized(play.feedback.picked.why, play.feedback.picked.whyEs),
+              )
+            }}}
           </p>
         @end
         @if(q.explanation)
@@ -154,13 +176,16 @@
       >
         {{ csrfField() }}
         <input type="hidden" name="step" value="{{ play.stepToken }}" />
-        <button type="submit" class="button button--primary button--big" {{ asks ? 'autofocus' : '' }}>
+        <button
+          type="submit"
+          class="button button--primary button--big"
+          {{ asks ? 'autofocus' : '' }}
+        >
           {{ t(`messages.play.${play.next}`) }}
         </button>
       </form>
     @end
   </div>
-
   {{-- Goes through the app, like a problem's: it names the lesson and the card. --}}
   <p class="report">
     <a href="{{ base }}/report?step={{ play.stepToken }}" target="_blank" rel="noopener">

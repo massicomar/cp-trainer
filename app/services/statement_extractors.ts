@@ -1,5 +1,5 @@
 import { parse as parseHtml, type HTMLElement, type Node } from 'node-html-parser'
-import type { Tier } from '#types/content'
+import type { LicenseId, ProblemLicense, Tier } from '#types/content'
 
 /**
  * Pulls problem statements out of judge pages (D-062, D-068), for
@@ -21,6 +21,11 @@ export interface ExtractedProblem {
   /** The judge's Constraints section, one item after another; null if it has none. */
   constraints: string | null
   difficulty: { tier: Tier; scale: string; value: string } | null
+  /**
+   * Kattis only: the problem's own license, when it's one we can copy under,
+   * with its author and contest. Null otherwise (D-136).
+   */
+  license?: ProblemLicense | null
 }
 
 /** Like node-html-parser's parse, but also parses inside <pre> (input formats use <var>). */
@@ -230,7 +235,33 @@ function kattis(html: string): ExtractedProblem {
     const tier = (['easy', 'medium', 'hard'] as Tier[]).find((t) => t === label) ?? 'medium'
     difficulty = { tier, scale: 'kattis', value }
   }
-  return { title: title ? tidy(title.text) : null, statement, constraints: null, difficulty }
+  return {
+    title: title ? tidy(title.text) : null,
+    statement,
+    constraints: null,
+    difficulty,
+    license: kattisLicense(root),
+  }
+}
+
+/** Kattis licenses we can copy a statement under, by the license link's URL. */
+const KATTIS_LICENSES: Record<string, LicenseId> = {
+  'creativecommons.org/licenses/by-sa/3.0': 'cc-by-sa-3.0',
+}
+
+/** The Metadata tab's "Source & License" box: author(s), contest and license link. */
+function kattisLicense(root: HTMLElement): ProblemLicense | null {
+  const card = root.querySelector('.metadata-license-card')
+  if (!card) return null
+  const href = card.querySelector('a[rel="license"]')?.getAttribute('href') ?? ''
+  const id = KATTIS_LICENSES[href.replace(/^https?:\/\//, '').replace(/\/+$/, '')]
+  const authors = card
+    .querySelectorAll('a[href^="/problem-authors/"]')
+    .map((a) => tidy(a.text))
+    .filter(Boolean)
+  const contest = tidy(card.querySelector('a[href^="/problem-sources/"]')?.text ?? '')
+  if (!id || !authors.length || !contest) return null
+  return { id, author: authors.join(', '), contest }
 }
 
 function codeforces(html: string): ExtractedProblem {

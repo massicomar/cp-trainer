@@ -435,6 +435,8 @@ test.group('Lecciones · apply', (group) => {
       .withPlainCookie('locale', 'es')
     es.assertTextIncludes('Aplica · Problema 1 de 1')
     es.assertTextIncludes('<div class="problem__summary" lang="es">Dados valores de monedas…</div>')
+    // The apply step credits its statement like a round does (D-135).
+    es.assertTextIncludes('traducción nuestra')
     es.assertTextIncludes('¿Qué debería representar el estado?')
     es.assertTextIncludes('ES dp[s] = fewest coins summing to s')
 
@@ -525,8 +527,12 @@ test.group('Lecciones · slots (D-128)', (group) => {
     page.assertTextIncludes('Sort the pieces')
     page.assertTextIncludes('Put each piece of the coin DP in its box.')
     page.assertTextIncludes('Pick the piece for each box. One piece goes nowhere.')
-    page.assertTextIncludes(`name="place[base]" required`)
-    page.assertTextIncludes('<option value="b" lang="en">dp[s] = 1 + min(dp[s − c])</option>')
+    // Whitespace-tolerant: the formatter puts attributes and text on their own lines.
+    assert.match(page.text(), /name="place\[base\]"\s+required/)
+    assert.match(
+      page.text(),
+      /<option value="b" lang="en">\s*dp\[s\] = 1 \+ min\(dp\[s − c\]\)\s*<\/option>/
+    )
     page.assertTextIncludes('data-chip="d"')
 
     const right = await post(client, user, lesson, 'answer', placeForm(state.stepToken, RIGHT))
@@ -587,7 +593,7 @@ test.group('Lecciones · slots (D-128)', (group) => {
     summary.assertTextIncludes('1 came back at the end')
   })
 
-  test('in Spanish field by field, falling back to English', async ({ client }) => {
+  test('in Spanish field by field, falling back to English', async ({ client, assert }) => {
     const user = await signIn()
     const lesson = await startUnit(client, user, 'dp.coin-change')
     const state = await toCard(client, user, lesson, 'parts')
@@ -600,7 +606,8 @@ test.group('Lecciones · slots (D-128)', (group) => {
     page.assertTextIncludes('Elige la pieza de cada casilla. Una pieza no va en ninguna.')
     page.assertTextIncludes('Estado')
     page.assertTextIncludes('Transición')
-    page.assertTextIncludes('lang="en">\n            Base case')
+    // The untranslated box label stays English (whitespace-tolerant, like above).
+    assert.match(page.text(), /lang="en"\s*>\s*Base case/)
     page.assertTextIncludes('<code>dp[s]</code> = mínimo de monedas que suman s')
     page.assertTextIncludes('<code>dp[s] = 1 + min(dp[s − c])</code>')
     page.assertTextIncludes('Comprobar')

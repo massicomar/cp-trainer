@@ -8,6 +8,9 @@
   "title": "Fixture Longest Path",
   "source": "AtCoder",
   "url": "https://atcoder.jp/contests/dp/tasks/dp_g",
+  "license": {
+    "id": "own-words"
+  },
   "difficulty": {
     "tier": "medium",
     "scale": "estimate",

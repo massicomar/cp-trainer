@@ -8,6 +8,9 @@
   "title": "Fixture Coins",
   "source": "CSES",
   "url": "https://cses.fi/problemset/task/1634",
+  "license": {
+    "id": "cc-by-nc-sa-4.0"
+  },
   "difficulty": {
     "tier": "easy",
     "scale": "estimate",

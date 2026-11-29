@@ -49,6 +49,19 @@ async function startLesson(
 /**
  * The problem question on screen, plus the step token its forms carry.
  */
+/**
+ * The credit line under the statement as one line of text, or null if the
+ * page has none.
+ */
+function creditLine(html: string) {
+  const match = html.match(/<p class="statement-credit">([\s\S]*?)<\/p>/)
+  if (!match) return null
+  return match[1]
+    .replace(/<[^>]+>/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+}
+
 async function currentQuestion(lesson: Lesson) {
   const flow = await app.container.make(LessonFlow)
   const state = await flow.state(lesson)
@@ -236,7 +249,8 @@ test.group('Playing a lesson', (group) => {
     page.assertStatus(200)
     page.assertTextIncludes('Find a route between two computers')
     assert.notInclude(page.text(), 'Fixture Message Route')
-    assert.notInclude(page.text(), 'cses.fi')
+    // The credit line links CSES's home page, never the problem itself.
+    assert.notInclude(page.text(), 'cses.fi/problemset/task')
     // Not even in hidden fields: the id is enough to look the original up.
     assert.notInclude(page.text(), 'fx-bfs')
 
@@ -251,6 +265,71 @@ test.group('Playing a lesson', (group) => {
     // fx-bfs was added by a classmate to the community collection.
     answered.assertTextIncludes('@classmate')
     answered.assertTextIncludes('Community')
+  })
+
+  test('credits the statement right under it, without its title (D-135)', async ({
+    client,
+    assert,
+  }) => {
+    const { pid, lesson } = await startLesson(client, ['graphs'], ['hard']) // fx-bfs, from CSES
+    const show = async (locale = 'en') => {
+      const page = await client
+        .get(`/lessons/${lesson.id}`)
+        .withCookie('pid', pid)
+        .withPlainCookie('locale', locale)
+      assert.notInclude(page.text(), 'Fixture Message Route')
+      return page.text()
+    }
+    const license = (value: object | null) =>
+      Problem.query()
+        .where('id', 'fx-bfs')
+        .update({ license: value && JSON.stringify(value) })
+
+    const cses = await show()
+    assert.equal(creditLine(cses), 'Statement: CSES Problem Set · CC BY-NC-SA 4.0')
+    assert.include(cses, 'href="https://creativecommons.org/licenses/by-nc-sa/4.0/"')
+    // The English original, in Spanish: no translation to mention.
+    assert.equal(creditLine(await show('es')), 'Enunciado: CSES Problem Set · CC BY-NC-SA 4.0')
+    await Problem.query().where('id', 'fx-bfs').update({ summaryEs: 'Encuentra una ruta…' })
+    assert.equal(
+      creditLine(await show('es')),
+      'Enunciado: CSES Problem Set · CC BY-NC-SA 4.0 · traducción nuestra'
+    )
+
+    // Codeforces: its name and a link to codeforces.com, once.
+    await Problem.query().where('id', 'fx-bfs').update({ source: 'Codeforces' })
+    await license({ id: 'codeforces' })
+    const codeforces = await show()
+    assert.equal(creditLine(codeforces), 'Statement: Codeforces · codeforces.com')
+    assert.lengthOf(codeforces.match(/href="https:\/\/codeforces\.com\/"/g) ?? [], 1)
+
+    // Kattis: the author and the contest from the problem's page.
+    await Problem.query().where('id', 'fx-bfs').update({ source: 'Kattis' })
+    await license({ id: 'cc-by-sa-3.0', author: 'Daniel Espling', contest: 'NCPC 2013' })
+    assert.equal(
+      creditLine(await show()),
+      'Statement: Daniel Espling, NCPC 2013, via Kattis · CC BY-SA 3.0'
+    )
+    assert.equal(
+      creditLine(await show('es')),
+      'Enunciado: Daniel Espling, NCPC 2013, en Kattis · CC BY-SA 3.0 · traducción nuestra'
+    )
+
+    // Our own words: ours in both languages, so no "traducción nuestra".
+    await Problem.query().where('id', 'fx-bfs').update({ source: 'AtCoder' })
+    await license({ id: 'own-words' })
+    assert.equal(
+      creditLine(await show()),
+      'Statement: in our own words, from a problem on AtCoder · CC BY-NC-SA 4.0'
+    )
+    assert.equal(
+      creditLine(await show('es')),
+      'Enunciado: con nuestras palabras, a partir de un problema de AtCoder · CC BY-NC-SA 4.0'
+    )
+
+    // Synced before S: no license yet, so no line.
+    await license(null)
+    assert.isNull(creditLine(await show()))
   })
 
   test('give up reveals the answer and records it', async ({ client, assert }) => {
@@ -306,7 +385,7 @@ test.group('Playing a lesson', (group) => {
     first.assertStatus(200)
     first.assertTextIncludes('Question 2 of')
     const options = (html: string) =>
-      [...html.matchAll(/name="option" value="([^"]+)"/g)].map((m) => m[1])
+      [...html.matchAll(/name="option"\s+value="([^"]+)"/g)].map((m) => m[1])
     assert.isAbove(options(first.text()).length, 1)
     assert.deepEqual(options(first.text()), options(second.text()))
   })

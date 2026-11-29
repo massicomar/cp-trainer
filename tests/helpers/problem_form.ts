@@ -14,6 +14,7 @@ export function formFields(problem: ProblemFile): Record<string, any> {
     title: problem.title,
     source: problem.source,
     url: problem.url,
+    license: problem.license,
     difficulty: problem.difficulty,
     summary: problem.summary,
     summaryEs: problem.es?.summary ?? '',

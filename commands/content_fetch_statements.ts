@@ -18,16 +18,18 @@ interface Entry {
 /**
  * Fills problems' `summary` in the content repo checkout with the original
  * statement (D-061, D-062). Writes the JSON files; review and open a PR.
+ * Problems whose license is `own-words` (AtCoder, SPOJ) are never filled:
+ * their statements are ours to write (D-133, D-136).
  *
- *   node ace content:fetch-statements                 CSES / AtCoder / Kattis problems with an empty summary
+ *   node ace content:fetch-statements                 CSES / Kattis problems with an empty summary
  *   node ace content:fetch-statements --force         also overwrite filled summaries
  *   node ace content:fetch-statements --only=cses-1158,atcoder-dp-a
- *   node ace content:fetch-statements --snippet       write tmp/statements-snippet.js for Codeforces / SPOJ
+ *   node ace content:fetch-statements --snippet       write tmp/statements-snippet.js for Codeforces
  *   node ace content:fetch-statements --from=~/Downloads/codeforces-statements.json
  *
- * Codeforces and SPOJ: paste the snippet into the browser console on
- * codeforces.com (and on spoj.com). It downloads a JSON file of the pages your
- * browser can see; `--from` imports it.
+ * Codeforces: paste the snippet into the browser console on codeforces.com.
+ * It downloads a JSON file of the pages your browser can see; `--from`
+ * imports it.
  */
 export default class ContentFetchStatements extends BaseCommand {
   static commandName = 'content:fetch-statements'
@@ -40,7 +42,7 @@ export default class ContentFetchStatements extends BaseCommand {
   @flags.string({ description: 'Only these problem ids, comma-separated' })
   declare only?: string
 
-  @flags.boolean({ description: 'Write the browser snippet for Codeforces / SPOJ' })
+  @flags.boolean({ description: 'Write the browser snippet for Codeforces' })
   declare snippet: boolean
 
   @flags.string({ description: 'Import a JSON file downloaded by the snippet' })
@@ -67,6 +69,7 @@ export default class ContentFetchStatements extends BaseCommand {
   }
 
   protected wanted(entry: Entry) {
+    if (entry.data.license?.id === 'own-words') return false
     const only = this.only?.split(',').map((id) => id.trim())
     if (only) return only.includes(entry.data.id)
     return this.force || !entry.data.summary
@@ -81,7 +84,7 @@ export default class ContentFetchStatements extends BaseCommand {
     const all = this.problems()
     const todo = all.filter((e) => FETCHABLE.includes(e.data.source) && this.wanted(e))
     const browser = all.filter((e) => e.data.source in BROWSER && this.wanted(e)).length
-    this.logger.info(`${todo.length} problems to fetch from CSES / AtCoder / Kattis`)
+    this.logger.info(`${todo.length} problems to fetch from CSES / Kattis`)
     let failed = 0
     for (const [i, entry] of todo.entries()) {
       const { id, source, url } = entry.data
@@ -101,7 +104,7 @@ export default class ContentFetchStatements extends BaseCommand {
     }
     this.logger.success(`${todo.length - failed} filled, ${failed} failed`)
     if (browser) {
-      this.logger.info(`${browser} Codeforces / SPOJ problems need the browser: --snippet`)
+      this.logger.info(`${browser} Codeforces problems need the browser: --snippet`)
     }
     if (failed) this.exitCode = 1
   }
@@ -154,6 +157,10 @@ export default class ContentFetchStatements extends BaseCommand {
       const entry = byId.get(id)
       if (!entry) {
         this.logger.error(`${id}: not a problem in the content repo`)
+        continue
+      }
+      if (entry.data.license?.id === 'own-words') {
+        this.logger.info(`${id}: its statement is in our own words, so it isn't copied`)
         continue
       }
       if (!this.wanted(entry)) {

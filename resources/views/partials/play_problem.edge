@@ -16,7 +16,12 @@
 <article class="problem">
   <p class="problem__label">
     @if(play.unit)
-      {{ t('messages.lesson.applyOf', { number: play.problemNumber, count: play.problemCount }) }}
+      {{
+        t('messages.lesson.applyOf', {
+          number: play.problemNumber,
+          count: play.problemCount,
+        })
+      }}
     @else
       {{ t('messages.play.statement') }}
     @end
@@ -25,9 +30,15 @@
     @end
   </p>
   @if(play.problem.summaryMd)
-    {{-- One line: the statement keeps its line breaks (white-space: pre-line). --}}
+    {{--
+      One line: the statement keeps its line breaks (white-space: pre-line), so
+      any whitespace around {{{ summary }}} would show as blank lines. Keep the
+      <div> under the formatter's 100 columns, or it moves the summary onto its
+      own line.
+    --}}
     @let(summary = math(localized(play.problem.summaryMd, play.problem.summaryEs)))
-    <div class="problem__summary" lang="{{ localizedLang(play.problem.summaryEs) }}">{{{ summary }}}</div>
+    @let(summaryLang = localizedLang(play.problem.summaryEs))
+    <div class="problem__summary" lang="{{ summaryLang }}">{{{ summary }}}</div>
   @else
     <p class="problem__summary muted">{{ t('messages.play.noSummary') }}</p>
   @end
@@ -36,6 +47,12 @@
     <span class="constraints__label">{{ t('messages.play.constraints') }}</span>
     <span class="constraints__text" lang="en">{{{ math(play.problem.constraintsText) }}}</span>
   </div>
+  @if(play.problem.summaryMd)
+    @!statementCredit({
+      problem: play.problem,
+      translated: localizedLang(play.problem.summaryEs) === 'es',
+    })
+  @end
 </article>
 
 <section class="layer" aria-live="polite">
@@ -55,7 +72,13 @@
       {{ csrfField() }}
       <input type="hidden" name="step" value="{{ play.stepToken }}" />
       @each(option in play.question.options)
-        <button type="submit" name="option" value="{{ option.id }}" class="option" lang="{{ localizedLang(option.textEs) }}">
+        <button
+          type="submit"
+          name="option"
+          value="{{ option.id }}"
+          class="option"
+          lang="{{ localizedLang(option.textEs) }}"
+        >
           <span class="option__text">{{{ math(localized(option.text, option.textEs)) }}}</span>
         </button>
       @end
@@ -104,17 +127,29 @@
       @elseif(play.feedback.outcome === 'overkill')
         <p class="verdict__title">{{ t('messages.play.verdict.overkill') }}</p>
         <p class="verdict__answer" lang="{{ localizedLang(play.feedback.expectedTextEs) }}">
-          {{{ math(localized(play.feedback.expectedText, play.feedback.expectedTextEs)) }}}
+          {{{
+            math(
+              localized(play.feedback.expectedText, play.feedback.expectedTextEs),
+            )
+          }}}
         </p>
       @elseif(play.feedback.outcome === 'wrong')
         <p class="verdict__title">{{ t('messages.play.verdict.wrong') }}</p>
         <p class="verdict__answer" lang="{{ localizedLang(play.feedback.expectedTextEs) }}">
-          {{{ math(localized(play.feedback.expectedText, play.feedback.expectedTextEs)) }}}
+          {{{
+            math(
+              localized(play.feedback.expectedText, play.feedback.expectedTextEs),
+            )
+          }}}
         </p>
       @else
         <p class="verdict__title">{{ t('messages.play.verdict.gaveUp') }}</p>
         <p class="verdict__answer" lang="{{ localizedLang(play.feedback.expectedTextEs) }}">
-          {{{ math(localized(play.feedback.expectedText, play.feedback.expectedTextEs)) }}}
+          {{{
+            math(
+              localized(play.feedback.expectedText, play.feedback.expectedTextEs),
+            )
+          }}}
         </p>
       @end
       @if(play.feedback.pickedWhy)

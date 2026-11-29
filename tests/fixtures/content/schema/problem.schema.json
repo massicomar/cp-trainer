@@ -6,7 +6,7 @@
   "type": "object",
   "additionalProperties": false,
   "required": [
-    "schemaVersion", "id", "status", "author", "collection", "title", "source", "url",
+    "schemaVersion", "id", "status", "author", "collection", "title", "source", "url", "license",
     "difficulty", "summary", "constraints", "answers", "explanation", "deprecated"
   ],
   "properties": {
@@ -36,9 +36,33 @@
       "type": "string", "minLength": 1
     },
     "source": {
-      "enum": ["CSES", "AtCoder", "Codeforces", "SPOJ", "Kattis", "LeetCode", "USACO", "Timus", "Other"]
+      "description": "The judge the problem is from. Each one has an entry in the sources table in scripts/validate.ts: its hosts and the licenses its statements can have (D-133).",
+      "enum": ["CSES", "AtCoder", "Codeforces", "SPOJ", "Kattis"]
     },
-    "url": { "type": "string", "format": "uri", "pattern": "^https?://" },
+    "url": {
+      "description": "The problem on its judge. The host must be one of the source's hosts in scripts/validate.ts.",
+      "type": "string", "format": "uri", "pattern": "^https?://"
+    },
+    "license": {
+      "description": "Under what terms the statement (summary, and es.summary if any) is in this repo. CI checks it against the sources table in scripts/validate.ts; CONTRIBUTING.md explains each source.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id"],
+      "properties": {
+        "id": {
+          "description": "own-words = we wrote the statement ourselves; it's our content, CC BY-NC-SA 4.0 like the rest of the repo, and it's the only choice for AtCoder and SPOJ. Otherwise the license of the original text: cc-by-nc-sa-4.0 (CSES), codeforces (Codeforces' materials license, blog/entry/967), cc-by-sa-3.0 (Kattis, per problem).",
+          "enum": ["own-words", "cc-by-nc-sa-4.0", "codeforces", "cc-by-sa-3.0"]
+        },
+        "author": {
+          "description": "Who wrote the original statement, as the judge credits it. Required where the license is per problem (Kattis), and only there.",
+          "type": "string", "minLength": 1
+        },
+        "contest": {
+          "description": "Where the problem first appeared, as the judge shows it (Kattis' \"Source\"), e.g. NCPC 2013. Required with author.",
+          "type": "string", "minLength": 1
+        }
+      }
+    },
     "difficulty": {
       "type": "object",
       "additionalProperties": false,
@@ -59,7 +83,7 @@
       }
     },
     "summary": {
-      "description": "The original statement, copied exactly from the judge (the app is for private use). Leave out the title, the samples and the limits (those go in constraints). Keep the judge's LaTeX ($N$, \\leq) as it is. May be empty only while status is draft.",
+      "description": "The statement. Copied exactly from the judge only where its license allows it (license.id isn't own-words); otherwise written in our own words, with our own examples. Leave out the title, the samples and the limits (those go in constraints). Keep the judge's LaTeX ($N$, \\leq) as it is. May be empty only while status is draft.",
       "type": "string"
     },
     "constraints": {
@@ -128,7 +152,7 @@
       "additionalProperties": false,
       "properties": {
         "summary": {
-          "description": "The statement in Spanish, translated from summary: same sections (Entrada, Salida), same LaTeX.",
+          "description": "The statement in Spanish, translated from summary: same sections (Entrada, Salida), same LaTeX. A translation of a third-party statement keeps that statement's license.",
           "type": "string",
           "minLength": 1
         },

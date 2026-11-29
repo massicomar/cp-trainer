@@ -1,5 +1,6 @@
 import { inject } from '@adonisjs/core'
 import Problem from '#models/problem'
+import { copyAllowed, defaultLicense } from '#services/content_rules'
 import ProblemDraft from '#services/problem_draft'
 import { extractProblem, FETCHABLE, type Judge } from '#services/statement_extractors'
 import type { ProblemFile } from '#types/content'
@@ -15,9 +16,18 @@ export interface ParsedProblemUrl {
 export type ImportResult =
   | { kind: 'invalid' }
   | { kind: 'existing'; id: string }
-  /** Codeforces / SPOJ ("blocked"), or a fetch that failed: the manual form, partly filled. */
-  | { kind: 'manual'; reason: 'blocked' | 'failed'; draft: ProblemFile }
-  | { kind: 'fetched'; draft: ProblemFile }
+  /**
+   * Codeforces ("blocked"), SPOJ ("blocked-own-words": it blocks fetching, and
+   * its statements can't be copied anyway), or a fetch that failed: the
+   * manual form, partly filled.
+   */
+  | { kind: 'manual'; reason: 'blocked' | 'blocked-own-words' | 'failed'; draft: ProblemFile }
+  /**
+   * `ownWords`: the statement was left out because its license doesn't let us
+   * copy it (AtCoder, or a Kattis problem that isn't open), so the author
+   * writes it (D-136).
+   */
+  | { kind: 'fetched'; draft: ProblemFile; ownWords: boolean }
 
 const HOSTS: Record<string, Judge> = {
   'cses.fi': 'CSES',
@@ -116,20 +126,32 @@ export default class StatementImport {
       id: parsed.id,
       source: parsed.judge,
       url: parsed.url,
+      license: defaultLicense(parsed.judge),
     }
-    if (!FETCHABLE.includes(parsed.judge)) return { kind: 'manual', reason: 'blocked', draft }
+    if (!FETCHABLE.includes(parsed.judge)) {
+      const reason = copyAllowed(parsed.judge) ? 'blocked' : 'blocked-own-words'
+      return { kind: 'manual', reason, draft }
+    }
 
     try {
       // AtCoder serves both languages; ask for English.
       const page = parsed.judge === 'AtCoder' ? `${parsed.url}?lang=en` : parsed.url
       const extracted = extractProblem(parsed.judge, await this.fetchHtml(page))
       if (extracted.statement.length < 20) throw new Error('no statement on the page')
+      // Kattis licenses each problem: copy it only under a license we know.
+      const license =
+        parsed.judge === 'Kattis'
+          ? (extracted.license ?? { id: 'own-words' as const })
+          : draft.license
+      const ownWords = license.id === 'own-words'
       return {
         kind: 'fetched',
+        ownWords,
         draft: {
           ...draft,
           title: extracted.title ?? '',
-          summary: extracted.statement,
+          summary: ownWords ? '' : extracted.statement,
+          license,
           constraints: {
             text: extracted.constraints ?? '',
             verified: Boolean(extracted.constraints),

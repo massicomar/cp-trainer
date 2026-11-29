@@ -1,7 +1,7 @@
 import { ProblemSchema } from '#database/schema'
 import { booleanColumn, jsonColumn } from '#database/column_types'
 import Layer from '#models/layer'
-import type { Collection, ProblemStatus, Tier } from '#types/content'
+import type { Collection, ProblemLicense, ProblemStatus, Tier } from '#types/content'
 import { column, hasMany } from '@adonisjs/lucid/orm'
 import type { HasMany } from '@adonisjs/lucid/types/relations'
 
@@ -18,6 +18,10 @@ export default class Problem extends ProblemSchema {
 
   @column(booleanColumn)
   declare constraintsVerified: boolean
+
+  /** Null until a content sync after the S migration fills it. */
+  @column(jsonColumn)
+  declare license: ProblemLicense | null
 
   @column(jsonColumn)
   declare traps: string[]

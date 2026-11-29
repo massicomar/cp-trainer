@@ -12,7 +12,10 @@
       })
     : play.type === 'drill'
       ? t('messages.drills.label')
-      : t('messages.play.problemOf', { number: play.problemNumber, count: play.problemCount }))
+      : t('messages.play.problemOf', {
+          number: play.problemNumber,
+          count: play.problemCount,
+        }))
 <div id="play" class="play play--{{ play.type }}">
   <header class="play__top">
     <ol class="progress" aria-label="{{ meta }}">
@@ -23,7 +26,12 @@
       @end
     </ol>
     <div class="play__meta">
-      <span class="play__count {{ play.unit ? 'play__count--unit' : '' }}" {{{ play.unit ? 'lang="en"' : '' }}}>{{ meta }}</span>
+      <span
+        class="play__count {{ play.unit ? 'play__count--unit' : '' }}"
+        {{{ play.unit ? 'lang="en"' : '' }}}
+      >
+        {{ meta }}
+      </span>
       <span class="play__lines">
         @each((name, i) in play.subjectNames)
           @let(l = line(play.lesson.subjectIds[i]))

@@ -24,6 +24,14 @@
     <p class="notice notice--warn">
       {{ t('messages.contribute.notices.failed', { judge }) }}
     </p>
+  @elseif(notice === 'own-words')
+    <p class="notice notice--warn">
+      {{ t('messages.contribute.notices.ownWords', { judge }) }}
+    </p>
+  @elseif(notice === 'blocked-own-words')
+    <p class="notice notice--warn">
+      {{ t('messages.contribute.notices.blockedOwnWords', { judge }) }}
+    </p>
   @end
   @if(notFound)
     <p class="notice notice--error">
@@ -93,6 +101,37 @@
               class="input"
               type="url"
               placeholder="https://cses.fi/problemset/task/1158"
+            />
+          </label>
+        </div>
+        <div class="field-row">
+          <label class="field">
+            <span>
+              {{ t('messages.contribute.fields.license') }}
+              <small>{{ t('messages.contribute.fields.licenseHint') }}</small>
+            </span>
+            <select name="license[id]" class="input">
+              @each(license in choices.licenses)
+                <option value="{{ license }}" {{ license === problem.license?.id ? 'selected' : '' }}>
+                  {{ license }}
+                </option>
+              @end
+            </select>
+          </label>
+          <label class="field">
+            <span>
+              {{ t('messages.contribute.fields.licenseAuthor') }}
+              <small>{{ t('messages.contribute.fields.licenseCreditHint') }}</small>
+            </span>
+            <input name="license[author]" value="{{ problem.license?.author ?? '' }}" class="input" />
+          </label>
+          <label class="field">
+            <span>{{ t('messages.contribute.fields.licenseContest') }}</span>
+            <input
+              name="license[contest]"
+              value="{{ problem.license?.contest ?? '' }}"
+              class="input"
+              placeholder="NCPC 2013"
             />
           </label>
         </div>

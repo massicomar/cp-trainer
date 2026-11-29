@@ -2,7 +2,10 @@ import { readFile } from 'node:fs/promises'
 import { test } from '@japa/runner'
 import { extractProblem } from '#services/statement_extractors'
 
-/** Real pages saved from the judges (Codeforces / SPOJ: their structure, trimmed). */
+/**
+ * Pages saved from the judges (Codeforces: its structure, trimmed). AtCoder and
+ * SPOJ: their structure with text we wrote, since theirs can't be copied (D-139).
+ */
 const page = (name: string) =>
   readFile(new URL(`../fixtures/judges/${name}.html`, import.meta.url), 'utf8')
 
@@ -29,9 +32,10 @@ test.group('Statement extractors', () => {
     assert.include(problem.statement, '$|h_i - h_j|$')
     assert.include(problem.statement, '$N$\n$h_1$ $h_2$ $\\ldots$ $h_N$')
     assert.notInclude(problem.statement, 'Sample')
+    assert.notInclude(problem.statement, 'テスト') // the Japanese version is skipped
     assert.equal(
       problem.constraints,
-      'All values in input are integers.; $2 \\leq N \\leq 10^5$; $1 \\leq h_i \\leq 10^4$'
+      'Every input value is an integer.; $2 \\leq N \\leq 10^5$; $1 \\leq h_i \\leq 10^4$'
     )
   })
 
@@ -63,8 +67,9 @@ test.group('Statement extractors', () => {
 
     assert.include(
       problem.statement,
-      'First line contains $T$, the number of test cases.\nThen $T$ lines follow.'
+      'The first line holds $T$, the number of test cases.\nEach of the next $T$ lines holds one $N$.'
     )
+    assert.include(problem.statement, 'Output\n\nOne line per test case: YES or NO.')
     assert.notInclude(problem.statement, 'Example')
   })
 })

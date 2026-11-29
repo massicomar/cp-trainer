@@ -5,8 +5,8 @@ import contentConfig from '#config/content'
 import Problem from '#models/problem'
 import Catalog from '#services/catalog'
 import ContentLoader from '#services/content_loader'
-import { hostAllowed, leakedWords } from '#services/content_rules'
-import type { ProblemFile, ProblemSpanish } from '#types/content'
+import { defaultLicense, leakedWords, sourceErrors } from '#services/content_rules'
+import type { ProblemFile, ProblemLicense, ProblemSpanish } from '#types/content'
 
 export interface DraftCheck {
   /** Things content CI would reject. */
@@ -31,6 +31,7 @@ export interface DraftPreview {
 
 export interface SchemaChoices {
   sources: string[]
+  licenses: string[]
   scales: string[]
   tiers: string[]
   kinds: string[]
@@ -65,6 +66,7 @@ export default class ProblemDraft {
       title: '',
       source: 'CSES',
       url: '',
+      license: defaultLicense('CSES'),
       difficulty: { tier: 'medium', scale: 'estimate', value: 'M' },
       summary: '',
       constraints: { text: '', verified: false },
@@ -146,6 +148,16 @@ export default class ProblemDraft {
       )
       .filter((row) => row.en && !seen.has(row.en) && seen.add(row.en))
 
+    // A per-problem license (Kattis) also names the author and the contest.
+    const source = text(input.source)
+    const license: ProblemLicense = {
+      id: (text(input.license?.id) || defaultLicense(source).id) as ProblemLicense['id'],
+    }
+    const licenseAuthor = text(input.license?.author)
+    if (licenseAuthor) license.author = licenseAuthor
+    const licenseContest = text(input.license?.contest)
+    if (licenseContest) license.contest = licenseContest
+
     const problem: Record<string, unknown> = {
       $schema: '../../schema/problem.schema.json',
       schemaVersion: 1,
@@ -154,8 +166,9 @@ export default class ProblemDraft {
       author: text(input.author),
       collection: text(input.collection) || 'community',
       title: text(input.title),
-      source: text(input.source),
+      source,
       url: text(input.url),
+      license,
       difficulty: {
         tier: text(input.difficulty?.tier),
         scale: text(input.difficulty?.scale),
@@ -237,13 +250,11 @@ export default class ProblemDraft {
     if (problem.id && problem.id !== editing && problemIds.has(problem.id)) {
       errors.push(`id ${problem.id} is already taken (ids are permanent; pick another)`)
     }
-    if (problem.url && !hostAllowed(problem.url)) {
-      errors.push("url: the judge's host isn't on the allowlist in scripts/validate.ts")
-    }
+    errors.push(...sourceErrors(problem))
     const leaks = leakedWords(problem.summary ?? '')
     if (leaks.length) {
-      // A warning, not an error: the summary is the original statement, so it
-      // can't be reworded. The author decides whether the problem still works.
+      // A warning, not an error: a copied statement can't be reworded. The
+      // author decides whether the problem still works.
       const words = leaks.map((w) => `"${w}"`).join(', ')
       warnings.push(`the statement names the technique (${words}), which gives the answer away`)
     }
@@ -310,13 +321,15 @@ export default class ProblemDraft {
       )
       return {
         sources: schema.properties.source.enum,
+        licenses: schema.properties.license?.properties.id.enum ?? ['own-words'],
         scales: schema.properties.difficulty.properties.scale.enum,
         tiers: schema.properties.difficulty.properties.tier.enum,
         kinds: schema.$defs.layer.properties.kind.enum,
       }
     } catch {
       return {
-        sources: ['Other'],
+        sources: ['CSES'],
+        licenses: ['own-words'],
         scales: ['estimate'],
         tiers: ['easy', 'medium', 'hard'],
         kinds: ['custom'],

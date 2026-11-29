@@ -128,7 +128,7 @@ test.group('Contribute page', (group) => {
       .withCsrfToken()
 
     response.assertTextIncludes('CI would reject this file')
-    response.assertTextIncludes('allowlist')
+    response.assertTextIncludes('example.com isn')
     // Technique words in the statement are only a warning.
     response.assertTextIncludes('the statement names the technique')
   })
@@ -149,9 +149,7 @@ test.group('Contribute page', (group) => {
     response.assertTextIncludes('problems/dp/fx-coins-4.json')
   })
 
-  test('a CSES / AtCoder / Kattis link comes back with the statement filled in', async ({
-    client,
-  }) => {
+  test('a CSES / Kattis link comes back with the statement filled in', async ({ client }) => {
     await fakeJudges()
 
     const response = await client
@@ -164,6 +162,24 @@ test.group('Contribute page', (group) => {
     response.assertTextIncludes('value="kattis-polygonarea"')
     response.assertTextIncludes('value="Polygon Area"')
     response.assertTextIncludes('Compute the area of a simple polygon')
+  })
+
+  test('an AtCoder link comes back without the statement, to write in our own words', async ({
+    client,
+    assert,
+  }) => {
+    await fakeJudges()
+
+    const response = await client
+      .post('/contribute/import')
+      .form({ url: 'https://atcoder.jp/contests/dp/tasks/dp_a' })
+      .withCsrfToken()
+
+    response.assertStatus(200)
+    response.assertTextIncludes('Imported from AtCoder: the title and constraints')
+    response.assertTextIncludes('value="Frog 1"')
+    response.assertTextIncludes('<option value="own-words" selected>')
+    assert.notInclude(response.text(), 'A row of')
   })
 
   test('a Codeforces link opens the form with only the id, judge and link', async ({

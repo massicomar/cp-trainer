@@ -14,7 +14,12 @@
       </h1>
       @if(summary.firstTry.total)
         <p class="learned__line">
-          {{ t('messages.unitSummary.firstTry', { right: summary.firstTry.right, total: summary.firstTry.total }) }}
+          {{
+            t('messages.unitSummary.firstTry', {
+              right: summary.firstTry.right,
+              total: summary.firstTry.total,
+            })
+          }}
           @if(summary.reviewed)
             {{ t('messages.unitSummary.reviewed', { count: summary.reviewed }) }}
           @end
@@ -22,7 +27,6 @@
       @end
     </div>
   </div>
-
   @if(summary.problems.length)
     <h2 class="section-label">{{ t('messages.unitSummary.problems') }}</h2>
     <ol class="results">
@@ -33,7 +37,11 @@
             <a href="{{ item.problem.url }}" target="_blank" rel="noopener noreferrer">
               {{ item.problem.title }}
             </a>
-            <small>{{ item.problem.source }} · {{ t(`messages.tiers.${item.problem.tier}`) }}</small>
+            <small>
+              {{ item.problem.source }}
+              ·
+              {{ t(`messages.tiers.${item.problem.tier}`) }}
+            </small>
           </h3>
           @!credit({ problem: item.problem })
           <ul class="marks">
@@ -47,11 +55,19 @@
           <p class="result__observation">
             <strong>{{ t('messages.summary.keyObservation') }}</strong>
             <span lang="{{ localizedLang(item.problem.explanationEs) }}">
-              {{{ math(localized(item.problem.explanationMd, item.problem.explanationEs)) }}}
+              {{{
+                math(
+                  localized(item.problem.explanationMd, item.problem.explanationEs),
+                )
+              }}}
             </span>
           </p>
           <p class="report">
-            <a href="/lessons/{{ summary.lesson.id }}/report?problem={{ index }}" target="_blank" rel="noopener">
+            <a
+              href="/lessons/{{ summary.lesson.id }}/report?problem={{ index }}"
+              target="_blank"
+              rel="noopener"
+            >
               {{ t('messages.play.report') }}
             </a>
           </p>
@@ -65,11 +81,16 @@
       <form method="post" action="/aprender/{{ next.id }}/empezar">
         {{ csrfField() }}
         <button type="submit" class="button button--primary button--big">
-          {{ t('messages.unitSummary.next') }}: <span lang="en">{{ next.name }}</span>
+          {{ t('messages.unitSummary.next') }}:
+          <span lang="en">{{ next.name }}</span>
         </button>
       </form>
     @end
-    <a class="button button--big {{ next ? '' : 'button--primary' }}" href="/aprender/{{ summary.unit.subjectId }}">
+
+    <a
+      class="button button--big {{ next ? '' : 'button--primary' }}"
+      href="/aprender/{{ summary.unit.subjectId }}"
+    >
       {{ t('messages.unitSummary.line') }}
     </a>
     @if(canRepeat)

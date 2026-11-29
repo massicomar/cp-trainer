@@ -1347,6 +1347,21 @@ h2 {
   }
 }
 
+/* Where the statement comes from and its license (D-135). Small, but readable. */
+.statement-credit {
+  margin: 0.75rem 0 0;
+  color: var(--muted);
+  font-size: 0.85rem;
+  line-height: 1.45;
+}
+
+/* inline-block trims the whitespace the formatter puts inside the link, so
+   the underline stops at the text; it also keeps a license name in one piece. */
+.statement-credit a {
+  display: inline-block;
+  color: inherit;
+}
+
 .layer {
   display: grid;
   gap: 0.75rem;

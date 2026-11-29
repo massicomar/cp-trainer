@@ -127,7 +127,7 @@
     "start": {
       "intro": "Obtienes un archivo de problema para agregar al repo de contenido con un pull request. Nada se guarda en este sitio.",
       "fromLink": "Desde un enlace",
-      "fromLinkHint": "Los enlaces de CSES, AtCoder y Kattis vuelven con el enunciado, el título, las restricciones y la dificultad completos. Codeforces y SPOJ bloquean la descarga automática, así que esos abren el formulario solo con el id, el juez y el enlace.",
+      "fromLinkHint": "Los enlaces de CSES y Kattis vuelven con el enunciado, el título, las restricciones y la dificultad completos. Los de AtCoder vuelven con el título y las restricciones, porque sus enunciados no se pueden copiar: el enunciado lo escribes tú con tus propias palabras. Codeforces y SPOJ bloquean la descarga automática, así que esos abren el formulario solo con el id, el juez y el enlace.",
       "link": "Enlace del problema",
       "import": "Importar",
       "manual": "Manual",
@@ -135,7 +135,9 @@
       "manualButton": "Empezar con un formulario vacío",
       "edit": "Editar un problema del banco",
       "problemId": "Id del problema",
-      "editButton": "Editar"
+      "editButton": "Editar",
+      "licensesNote": "De dónde viene cada enunciado, y con qué licencia:",
+      "licensesLink": "el aviso de terceros del repo de contenido"
     },
     "intro": "Completa el formulario y el archivo se actualiza mientras escribes, revisado igual que lo revisa el CI del repo de contenido. Después cópialo o descárgalo en el repo de contenido y abre un pull request, o usa “Abrir en GitHub”. Nada se guarda en este sitio.",
     "guide": "Cómo escribir un buen problema",
@@ -145,6 +147,8 @@
       "blockedBefore": "{judge} bloquea la descarga automática, así que solo se completaron el id, el juez y el enlace. Pega el enunciado tú mismo o usa",
       "blockedAfter": "cuando el archivo esté en el repo.",
       "failed": "No se pudo leer el problema de {judge} ahora, así que solo se completaron el id, el juez y el enlace.",
+      "ownWords": "Importado de {judge}: el título y las restricciones (si el juez las da) ya están completos, pero no el enunciado, porque su licencia no permite copiarlo. Escríbelo con tus propias palabras y con tu propio ejemplo.",
+      "blockedOwnWords": "Los enunciados de {judge} no se pueden copiar, así que solo se completaron el id, el juez y el enlace. Escribe el enunciado con tus propias palabras y con tu propio ejemplo.",
       "notFound": "No hay ningún problema con el id “{id}”. Empezamos uno nuevo.",
       "editing": "Editando",
       "editingNote": "Los ids son permanentes: si lo cambias, es un problema nuevo.",
@@ -167,6 +171,11 @@
       "titleHint": "oculto para los jugadores hasta que terminan el problema",
       "judge": "Juez",
       "url": "URL",
+      "license": "Licencia del enunciado",
+      "licenseHint": "mira Sources en la guía",
+      "licenseAuthor": "Autor original",
+      "licenseContest": "Concurso",
+      "licenseCreditHint": "solo Kattis",
       "tier": "Dificultad",
       "scale": "Escala del rating",
       "rating": "Rating",
@@ -175,7 +184,7 @@
       "collection": "Colección",
       "author": "Tu usuario de GitHub",
       "statement": "Enunciado",
-      "statementHint": "copiado exactamente del juez, sin el título, los ejemplos ni los límites. Conserva su LaTeX ($N$, \\leq).",
+      "statementHint": "copiado exactamente del juez si su licencia lo permite (CSES, Codeforces, los problemas abiertos de Kattis), con tus propias palabras si no (AtCoder, SPOJ). Sin el título, los ejemplos ni los límites. Conserva su LaTeX ($N$, \\leq).",
       "statementEs": "Enunciado en español",
       "statementEsHint": "opcional; hace falta cuando una lección lista lo usa. Mismas secciones y LaTeX",
       "constraints": "Restricciones",
@@ -280,6 +289,12 @@
   "credit": {
     "addedBy": "Agregado por",
     "community": "Comunidad"
+  },
+  "statementCredit": {
+    "label": "Enunciado:",
+    "ownWords": "con nuestras palabras, a partir de un problema de",
+    "by": "{by}, en",
+    "translated": "traducción nuestra"
   },
   "errors": {
     "notFound": {

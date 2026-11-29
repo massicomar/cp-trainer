@@ -28,6 +28,7 @@ function newProblem(overrides: Partial<ProblemFile> = {}): ProblemFile {
     title: 'New Fixture',
     source: 'CSES',
     url: 'https://cses.fi/problemset/task/1',
+    license: { id: 'cc-by-nc-sa-4.0' },
     difficulty: { tier: 'easy', scale: 'estimate', value: 'E' },
     summary: 'Count the ways to climb a staircase taking one or two steps at a time.',
     constraints: { text: 'n ≤ 1e6', verified: true },
@@ -215,10 +216,63 @@ test.group('ProblemDraft', (group) => {
     assert.isTrue(ready.warnings.some((w) => w.includes('"dynamic programming"')))
   })
 
-  test('checks the URL against the allowlist', async ({ assert }) => {
+  test('checks the URL against the source’s hosts', async ({ assert }) => {
     const { errors } = await drafts.check(newProblem({ url: 'https://example.com/p/1' }), null)
 
-    assert.isTrue(errors.some((e) => e.includes('allowlist')))
+    assert.include(errors, "url: example.com isn't one of CSES's hosts (cses.fi)")
+  })
+
+  test('checks the license against what the source allows (D-133)', async ({ assert }) => {
+    const errors = async (overrides: Partial<ProblemFile>) => {
+      const check = await drafts.check(newProblem(overrides), null)
+      return check.errors
+    }
+
+    // AtCoder: only our own words.
+    const atcoder = { source: 'AtCoder', url: 'https://atcoder.jp/contests/dp/tasks/dp_a' }
+    assert.include(
+      await errors({ ...atcoder, license: { id: 'cc-by-nc-sa-4.0' } }),
+      "license: AtCoder's statements can't be copied, so write it in your own words (own-words)"
+    )
+    assert.deepEqual(await errors({ ...atcoder, license: { id: 'own-words' } }), [])
+    // CSES can't take Codeforces' license.
+    assert.include(
+      await errors({ license: { id: 'codeforces' } }),
+      'license: CSES allows own-words or cc-by-nc-sa-4.0, not codeforces'
+    )
+    // Kattis licenses each problem: the author and the contest are required.
+    const kattis = { source: 'Kattis', url: 'https://open.kattis.com/problems/polygonarea' }
+    assert.lengthOf(await errors({ ...kattis, license: { id: 'cc-by-sa-3.0' } }), 1)
+    assert.deepEqual(
+      await errors({
+        ...kattis,
+        license: { id: 'cc-by-sa-3.0', author: 'Per Austrin', contest: 'KTH CSC Popup 2005' },
+      }),
+      []
+    )
+    // ...and nobody else names them.
+    assert.include(
+      await errors({ license: { id: 'cc-by-nc-sa-4.0', author: 'Someone' } }),
+      'license: author and contest are only for per-problem licenses (Kattis)'
+    )
+  })
+
+  test('the license comes from the form, or from the judge when the form has none', ({
+    assert,
+  }) => {
+    const kattis = drafts.fromForm({
+      ...formFields(newProblem({ source: 'Kattis' })),
+      license: { id: 'cc-by-sa-3.0', author: ' Per Austrin ', contest: 'KTH CSC Popup 2005' },
+    })
+    const noLicense = formFields(newProblem({ source: 'Codeforces' }))
+    delete noLicense.license
+
+    assert.deepEqual(kattis.license, {
+      id: 'cc-by-sa-3.0',
+      author: 'Per Austrin',
+      contest: 'KTH CSC Popup 2005',
+    })
+    assert.deepEqual(drafts.fromForm(noLicense).license, { id: 'codeforces' })
   })
 
   test('links to a pre-filled new file on GitHub, or the edit page', async ({ assert }) => {

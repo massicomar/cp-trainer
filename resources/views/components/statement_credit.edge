@@ -1,0 +1,32 @@
+{{--
+  The credit line under a statement (D-135): who wrote it, where it's from,
+  and its license, without the problem's title. `translated`: the statement
+  shown is our Spanish translation of the judge's text. The separators are
+  mustaches because the formatter keeps adding blank lines around a bare "·".
+--}}
+@let(credit = statementCredit($props.get('problem')))
+@if(credit)
+  <p class="statement-credit">
+    {{ t('messages.statementCredit.label') }}
+    @if(credit.ownWords)
+      {{ t('messages.statementCredit.ownWords') }}
+    @elseif(credit.by)
+      {{ t('messages.statementCredit.by', { by: credit.by }) }}
+    @end
+    @if(credit.site.url)
+      <a href="{{ credit.site.url }}" target="_blank" rel="noopener noreferrer">
+        {{ credit.site.name }}
+      </a>
+    @else
+      {{ credit.site.name }}
+    @end
+    {{ '·' }}
+    <a href="{{ credit.license.url }}" target="_blank" rel="license noopener noreferrer">
+      {{ credit.license.name }}
+    </a>
+    @if($props.get('translated') && !credit.ownWords)
+      {{ '·' }}
+      {{ t('messages.statementCredit.translated') }}
+    @end
+  </p>
+@end

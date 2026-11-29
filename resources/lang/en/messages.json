@@ -127,7 +127,7 @@
     "start": {
       "intro": "You get a problem file to add to the content repo through a pull request. Nothing is saved on this site.",
       "fromLink": "From a link",
-      "fromLinkHint": "CSES, AtCoder and Kattis links come back with the statement, title, constraints and difficulty filled in. Codeforces and SPOJ block automatic fetching, so those open the form with only the id, judge and link.",
+      "fromLinkHint": "CSES and Kattis links come back with the statement, title, constraints and difficulty filled in. AtCoder links come back with the title and constraints, since its statements can’t be copied: you write the statement in your own words. Codeforces and SPOJ block automatic fetching, so those open the form with only the id, judge and link.",
       "link": "Problem link",
       "import": "Import",
       "manual": "Manual",
@@ -135,7 +135,9 @@
       "manualButton": "Start with an empty form",
       "edit": "Edit a problem in the bank",
       "problemId": "Problem id",
-      "editButton": "Edit"
+      "editButton": "Edit",
+      "licensesNote": "Where each statement comes from, and under what license:",
+      "licensesLink": "the content repo’s third-party notice"
     },
     "intro": "Fill in the form and the file updates as you type, checked the same way the content repo’s CI checks it. Then copy or download it into the content repo and open a pull request, or use “Open on GitHub”. Nothing is saved on this site.",
     "guide": "How to write a good problem",
@@ -145,6 +147,8 @@
       "blockedBefore": "{judge} blocks automatic fetching, so only the id, judge and link are filled in. Paste the statement yourself, or use",
       "blockedAfter": "once the file is in the repo.",
       "failed": "Couldn’t read the problem from {judge} right now, so only the id, judge and link are filled in.",
+      "ownWords": "Imported from {judge}: the title and constraints (where the judge gives them) are filled in, but not the statement, since its license doesn’t let us copy it. Write it in your own words, with your own example.",
+      "blockedOwnWords": "{judge}’s statements can’t be copied, so only the id, judge and link are filled in. Write the statement in your own words, with your own example.",
       "notFound": "There’s no problem with the id “{id}”. Starting a new one instead.",
       "editing": "Editing",
       "editingNote": "Ids are permanent: changing it makes a new problem.",
@@ -167,6 +171,11 @@
       "titleHint": "hidden from players until they finish the problem",
       "judge": "Judge",
       "url": "URL",
+      "license": "Statement license",
+      "licenseHint": "see Sources in the guide",
+      "licenseAuthor": "Original author",
+      "licenseContest": "Contest",
+      "licenseCreditHint": "Kattis only",
       "tier": "Tier",
       "scale": "Rating scale",
       "rating": "Rating",
@@ -175,7 +184,7 @@
       "collection": "Collection",
       "author": "Your GitHub username",
       "statement": "Statement",
-      "statementHint": "copied exactly from the judge, without the title, samples or limits. Keep its LaTeX ($N$, \\leq).",
+      "statementHint": "copied exactly from the judge where its license allows it (CSES, Codeforces, open Kattis problems), in your own words where it doesn’t (AtCoder, SPOJ). Without the title, samples or limits. Keep its LaTeX ($N$, \\leq).",
       "statementEs": "Statement in Spanish",
       "statementEsHint": "optional; needed when a ready lesson uses the problem. Same sections and LaTeX",
       "constraints": "Constraints",
@@ -280,6 +289,12 @@
   "credit": {
     "addedBy": "Added by",
     "community": "Community"
+  },
+  "statementCredit": {
+    "label": "Statement:",
+    "ownWords": "in our own words, from a problem on",
+    "by": "{by}, via",
+    "translated": "our translation"
   },
   "errors": {
     "notFound": {

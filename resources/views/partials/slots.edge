@@ -15,7 +15,6 @@
     {{{ lessonText(localized(s.prompt, s.promptEs)) }}}
   </div>
 </div>
-
 @if(!fb)
   <form
     class="slots"
@@ -30,22 +29,44 @@
   >
     {{ csrfField() }}
     <input type="hidden" name="step" value="{{ play.stepToken }}" />
-    <p class="slots__hint" data-slots-hint-nojs>{{ t('messages.lesson.slots.hintNoJs', { leftOver }) }}</p>
-    <p class="slots__hint" data-slots-hint hidden>{{ t('messages.lesson.slots.hint', { leftOver }) }}</p>
+    <p class="slots__hint" data-slots-hint-nojs>
+      {{ t('messages.lesson.slots.hintNoJs', { leftOver }) }}
+    </p>
+    <p class="slots__hint" data-slots-hint hidden>
+      {{ t('messages.lesson.slots.hint', { leftOver }) }}
+    </p>
 
     <ul class="slots__boxes">
       @each(slot in s.slots)
         <li class="slot">
-          <label class="slot__label" for="slot-{{ play.stepToken }}-{{ slot.id }}" lang="{{ localizedLang(slot.labelEs) }}">
+          <label
+            class="slot__label"
+            for="slot-{{ play.stepToken }}-{{ slot.id }}"
+            lang="{{ localizedLang(slot.labelEs) }}"
+          >
             {{ localized(slot.label, slot.labelEs) }}
           </label>
-          <select class="slot__select" id="slot-{{ play.stepToken }}-{{ slot.id }}" name="place[{{ slot.id }}]" required data-slot-select="{{ slot.id }}">
+          <select
+            class="slot__select"
+            id="slot-{{ play.stepToken }}-{{ slot.id }}"
+            name="place[{{ slot.id }}]"
+            required
+            data-slot-select="{{ slot.id }}"
+          >
             <option value="">{{ t('messages.lesson.slots.choose') }}</option>
             @each(chip in s.chips)
-              <option value="{{ chip.id }}" lang="{{ localizedLang(chip.textEs) }}">{{ lessonPlain(localized(chip.text, chip.textEs)) }}</option>
+              <option value="{{ chip.id }}" lang="{{ localizedLang(chip.textEs) }}">
+                {{ lessonPlain(localized(chip.text, chip.textEs)) }}
+              </option>
             @end
           </select>
-          <button type="button" class="slot__box" data-slot-box="{{ slot.id }}" data-label="{{ localized(slot.label, slot.labelEs) }}" hidden>
+          <button
+            type="button"
+            class="slot__box"
+            data-slot-box="{{ slot.id }}"
+            data-label="{{ localized(slot.label, slot.labelEs) }}"
+            hidden
+          >
             <span class="slot__empty">{{ t('messages.lesson.slots.empty') }}</span>
           </button>
         </li>
@@ -57,7 +78,15 @@
       <ul class="chips__list">
         @each(chip in s.chips)
           <li>
-            <button type="button" class="chip" data-chip="{{ chip.id }}" aria-pressed="false" lang="{{ localizedLang(chip.textEs) }}">{{{ lessonInline(localized(chip.text, chip.textEs)) }}}</button>
+            <button
+              type="button"
+              class="chip"
+              data-chip="{{ chip.id }}"
+              aria-pressed="false"
+              lang="{{ localizedLang(chip.textEs) }}"
+            >
+              {{{ lessonInline(localized(chip.text, chip.textEs)) }}}
+            </button>
           </li>
         @end
       </ul>
@@ -72,19 +101,42 @@
   <ul class="slots__boxes slots__boxes--answered">
     @each(entry in fb.slots)
       <li class="slot slot--{{ entry.correct ? 'right' : 'wrong' }}">
-        <span class="slot__label" lang="{{ localizedLang(entry.slot.labelEs) }}">{{ localized(entry.slot.label, entry.slot.labelEs) }}</span>
+        <span class="slot__label" lang="{{ localizedLang(entry.slot.labelEs) }}">
+          {{ localized(entry.slot.label, entry.slot.labelEs) }}
+        </span>
         <div class="slot__answer">
           @if(entry.placed)
             <p class="slot__line">
               <span class="slot__mark" aria-hidden="true">{{ entry.correct ? '✓' : '✕' }}</span>
-              <span class="chip chip--{{ entry.correct ? 'right' : 'wrong' }}" lang="{{ localizedLang(entry.placed.textEs) }}">{{{ lessonInline(localized(entry.placed.text, entry.placed.textEs)) }}}</span>
-              <span class="option__tag">{{ t(entry.correct ? 'messages.lesson.slots.right' : 'messages.play.yourAnswer') }}</span>
+              <span
+                class="chip chip--{{ entry.correct ? 'right' : 'wrong' }}"
+                lang="{{ localizedLang(entry.placed.textEs) }}"
+              >
+                {{{
+                  lessonInline(
+                    localized(entry.placed.text, entry.placed.textEs),
+                  )
+                }}}
+              </span>
+              <span class="option__tag">
+                {{
+                  t(
+                    entry.correct ? 'messages.lesson.slots.right' : 'messages.play.yourAnswer',
+                  )
+                }}
+              </span>
             </p>
           @end
           @if(!entry.correct)
             <p class="slot__line">
               <span class="slot__mark slot__mark--goes" aria-hidden="true">→</span>
-              <span class="chip chip--right" lang="{{ localizedLang(entry.right.textEs) }}">{{{ lessonInline(localized(entry.right.text, entry.right.textEs)) }}}</span>
+              <span class="chip chip--right" lang="{{ localizedLang(entry.right.textEs) }}">
+                {{{
+                  lessonInline(
+                    localized(entry.right.text, entry.right.textEs),
+                  )
+                }}}
+              </span>
               <span class="option__tag">{{ t('messages.lesson.slots.goesHere') }}</span>
             </p>
           @end
@@ -96,18 +148,30 @@
     <p class="slots__leftout">
       <span>{{ t('messages.lesson.slots.leftOut', { count: fb.leftOut.length }) }}</span>
       @each(chip in fb.leftOut)
-        <span class="chip chip--out" lang="{{ localizedLang(chip.textEs) }}">{{{ lessonInline(localized(chip.text, chip.textEs)) }}}</span>
+        <span class="chip chip--out" lang="{{ localizedLang(chip.textEs) }}">
+          {{{ lessonInline(localized(chip.text, chip.textEs)) }}}
+        </span>
       @end
     </p>
   @end
 
   <div class="verdict verdict--{{ fb.outcome }}" role="status">
     <p class="verdict__title">
-      {{ t(fb.outcome === 'correct' ? 'messages.play.verdict.correct' : fb.outcome === 'wrong' ? 'messages.lesson.slots.wrong' : 'messages.lesson.slots.gaveUp') }}
+      {{
+        t(
+          fb.outcome === 'correct'
+            ? 'messages.play.verdict.correct'
+            : fb.outcome === 'wrong'
+              ? 'messages.lesson.slots.wrong'
+              : 'messages.lesson.slots.gaveUp',
+        )
+      }}
     </p>
     @each(entry in fb.misplaced)
       <p class="verdict__why slots__why" lang="{{ localizedLang(entry.chip.whyEs) }}">
-        <span class="chip chip--small chip--wrong" lang="{{ localizedLang(entry.chip.textEs) }}">{{{ lessonInline(localized(entry.chip.text, entry.chip.textEs)) }}}</span>
+        <span class="chip chip--small chip--wrong" lang="{{ localizedLang(entry.chip.textEs) }}">
+          {{{ lessonInline(localized(entry.chip.text, entry.chip.textEs)) }}}
+        </span>
         {{{ lessonInline(localized(entry.chip.why, entry.chip.whyEs)) }}}
       </p>
     @end

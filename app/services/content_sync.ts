@@ -154,6 +154,7 @@ export default class ContentSync {
       title: problem.title,
       source: problem.source,
       url: problem.url,
+      license: problem.license,
       tier: problem.difficulty.tier,
       difficultyScale: problem.difficulty.scale,
       difficultyValue: problem.difficulty.value,

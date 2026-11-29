@@ -73,6 +73,7 @@ test.group('ContentSync', (group) => {
     assert.strictEqual(coins.deprecated, false)
     assert.deepEqual(coins.pairWith, ['fx-lottery'])
     assert.deepEqual(coins.traps, ["Largest coin first isn't optimal for arbitrary coin sets."])
+    assert.deepEqual(coins.license, { id: 'cc-by-nc-sa-4.0' })
 
     const layers = [...coins.layers].sort((a, b) => a.position - b.position)
     assert.deepEqual(

@@ -13,7 +13,6 @@
   <p class="diagram__caption" lang="{{ localizedLang(card.es && card.es.caption) }}">
     {{{ lessonInline(localized(card.caption, card.es && card.es.caption)) }}}
   </p>
-
   @each((step, i) in diagram.steps)
     <div class="diagram__step" data-diagram-step="{{ i }}" {{ i === at ? '' : 'hidden' }}>
       <div class="diagram__figure">
@@ -30,6 +29,7 @@
               </tr>
             </thead>
           @end
+
           <tbody>
             @each((row, r) in step.rows)
               <tr>
@@ -71,6 +71,7 @@
       @end
     </div>
   @end
+
   <p class="visually-hidden" aria-live="polite" data-diagram-live></p>
 
   <div class="diagram__controls">
@@ -79,14 +80,22 @@
       href="{{ base }}?step={{ at > 0 ? at - 1 : 0 }}"
       data-diagram-go="back"
       {{{ at === 0 ? 'aria-disabled="true"' : '' }}}
-    >{{ t('messages.lesson.diagram.back') }}</a>
+    >
+      {{ t('messages.lesson.diagram.back') }}
+    </a>
     <a
       class="button button--small button--primary {{ at === count - 1 ? 'is-disabled' : '' }}"
       href="{{ base }}?step={{ at < count - 1 ? at + 1 : at }}"
       data-diagram-go="next"
       {{{ at === count - 1 ? 'aria-disabled="true"' : '' }}}
-    >{{ t('messages.lesson.diagram.next') }}</a>
-    <a class="button button--small button--ghost" href="{{ base }}?step=0" data-diagram-go="restart">
+    >
+      {{ t('messages.lesson.diagram.next') }}
+    </a>
+    <a
+      class="button button--small button--ghost"
+      href="{{ base }}?step=0"
+      data-diagram-go="restart"
+    >
       {{ t('messages.lesson.diagram.restart') }}
     </a>
     <button
@@ -96,8 +105,14 @@
       data-play="{{ t('messages.lesson.diagram.play') }}"
       data-pause="{{ t('messages.lesson.diagram.pause') }}"
       hidden
-    >{{ t('messages.lesson.diagram.play') }}</button>
-    <span class="diagram__count" data-diagram-count data-template="{{ t('messages.lesson.diagram.stepOf', { number: '#', count }) }}">
+    >
+      {{ t('messages.lesson.diagram.play') }}
+    </button>
+    <span
+      class="diagram__count"
+      data-diagram-count
+      data-template="{{ t('messages.lesson.diagram.stepOf', { number: '#', count }) }}"
+    >
       {{ t('messages.lesson.diagram.stepOf', { number: at + 1, count }) }}
     </span>
   </div>

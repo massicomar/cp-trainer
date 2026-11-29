@@ -69,7 +69,30 @@ test.group('StatementImport', (group) => {
     return service
   }
 
-  test('fills the draft from a fetchable judge', async ({ assert }) => {
+  test('fills the draft from a fetchable judge, statement and license included', async ({
+    assert,
+  }) => {
+    const service = await importer(async () => page('cses'))
+
+    const result = await service.import('https://cses.fi/problemset/task/1633')
+
+    assert.equal(result.kind, 'fetched')
+    if (result.kind !== 'fetched') return
+    assert.isFalse(result.ownWords)
+    assert.include(result.draft, {
+      id: 'cses-1633',
+      source: 'CSES',
+      title: 'Dice Combinations',
+      status: 'draft',
+      collection: 'community',
+    })
+    assert.isAbove(result.draft.summary.length, 20)
+    assert.deepEqual(result.draft.license, { id: 'cc-by-nc-sa-4.0' })
+  })
+
+  test('AtCoder: the title and constraints, but never the statement (D-136)', async ({
+    assert,
+  }) => {
     const fetched: string[] = []
     const service = await importer(async (url) => {
       fetched.push(url)
@@ -81,18 +104,60 @@ test.group('StatementImport', (group) => {
     assert.deepEqual(fetched, ['https://atcoder.jp/contests/dp/tasks/dp_a?lang=en'])
     assert.equal(result.kind, 'fetched')
     if (result.kind !== 'fetched') return
-    assert.include(result.draft, {
-      id: 'atcoder-dp-a',
-      source: 'AtCoder',
-      title: 'Frog 1',
-      status: 'draft',
-      collection: 'community',
-    })
-    assert.include(result.draft.summary, '$|h_i - h_j|$')
+    assert.isTrue(result.ownWords)
+    assert.include(result.draft, { id: 'atcoder-dp-a', source: 'AtCoder', title: 'Frog 1' })
+    assert.equal(result.draft.summary, '')
+    assert.deepEqual(result.draft.license, { id: 'own-words' })
     assert.isTrue(result.draft.constraints.verified)
   })
 
-  test('Codeforces / SPOJ go to the manual form without fetching', async ({ assert }) => {
+  test('Kattis: the license, author and contest come from the problem page', async ({ assert }) => {
+    const service = await importer(async () => page('kattis'))
+
+    const result = await service.import('https://open.kattis.com/problems/polygonarea')
+
+    assert.equal(result.kind, 'fetched')
+    if (result.kind !== 'fetched') return
+    assert.isFalse(result.ownWords)
+    assert.isAbove(result.draft.summary.length, 20)
+    assert.deepEqual(result.draft.license, {
+      id: 'cc-by-sa-3.0',
+      author: 'Per Austrin',
+      contest: 'KTH CSC Popup 2005',
+    })
+  })
+
+  test('Kattis: a license we can’t copy under leaves the statement out', async ({ assert }) => {
+    const kattis = await page('kattis')
+    const closed = kattis.replace(
+      'https://creativecommons.org/licenses/by-sa/3.0/',
+      'https://example.com/all-rights-reserved'
+    )
+    const service = await importer(async () => closed)
+
+    const result = await service.import('https://open.kattis.com/problems/polygonarea')
+
+    assert.equal(result.kind, 'fetched')
+    if (result.kind !== 'fetched') return
+    assert.isTrue(result.ownWords)
+    assert.equal(result.draft.summary, '')
+    assert.deepEqual(result.draft.license, { id: 'own-words' })
+  })
+
+  test('SPOJ goes to the manual form, in our own words, without fetching', async ({ assert }) => {
+    const service = await importer(async () => {
+      throw new Error('must not fetch')
+    })
+
+    const result = await service.import('https://www.spoj.com/problems/PON/')
+
+    assert.equal(result.kind, 'manual')
+    if (result.kind !== 'manual') return
+    assert.equal(result.reason, 'blocked-own-words')
+    assert.deepEqual(result.draft.license, { id: 'own-words' })
+  })
+
+  test('Codeforces goes to the manual form without fetching', async ({ assert }) => {
     const service = await importer(async () => {
       throw new Error('must not fetch')
     })
@@ -103,6 +168,7 @@ test.group('StatementImport', (group) => {
     if (result.kind !== 'manual') return
     assert.equal(result.reason, 'blocked')
     assert.include(result.draft, { id: 'cf-455a', source: 'Codeforces', summary: '' })
+    assert.deepEqual(result.draft.license, { id: 'codeforces' })
   })
 
   test('a failed fetch still gives the manual form with what the URL says', async ({ assert }) => {

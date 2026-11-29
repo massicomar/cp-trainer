@@ -13,6 +13,9 @@
 | line(subjectId): the subject's Metro line, { id, code }, for the colored
 | badges (`line--${id}` in app.css).
 |
+| statementCredit(problem): the credit line under a statement (D-135), or
+| null before the problem has a license.
+|
 | canSignIn: GitHub or the dev login is set up, so the header offers "Sign in".
 |
 */
@@ -22,12 +25,14 @@ import env from '#start/env'
 import { lineOf } from '#services/lines'
 import { lessonPlain, renderLessonInline, renderLessonText } from '#services/lesson_text'
 import { renderMathText } from '#services/math_text'
+import { statementCredit } from '#services/statement_credit'
 
 edge.global('math', (text: string | null | undefined) => renderMathText(text))
 edge.global('lessonText', renderLessonText)
 edge.global('lessonInline', renderLessonInline)
 edge.global('lessonPlain', lessonPlain)
 edge.global('line', lineOf)
+edge.global('statementCredit', statementCredit)
 edge.global(
   'canSignIn',
   Boolean(

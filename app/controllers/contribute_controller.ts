@@ -19,7 +19,7 @@ const LAYER_PRESETS = {
 }
 
 /** What a link import managed to fill in, shown above the form. */
-type ImportNotice = 'fetched' | 'blocked' | 'failed'
+type ImportNotice = 'fetched' | 'own-words' | 'blocked' | 'blocked-own-words' | 'failed'
 
 /**
  * /contribute: a form that writes a problem file for the content repo.
@@ -44,7 +44,10 @@ export default class ContributeController {
     const fromId = typeof from === 'string' ? from.trim() : ''
     if (!fromId && !request.input('new')) {
       const problems = await Problem.query().select('id').orderBy('id')
-      return view.render('pages/contribute_start', { problemIds: problems.map((p) => p.id) })
+      return view.render('pages/contribute_start', {
+        problemIds: problems.map((p) => p.id),
+        repoUrl: contentConfig.repoUrl,
+      })
     }
     const loaded = fromId ? await this.drafts.load(fromId) : null
     const problem = loaded ?? withAuthor(this.drafts.blank(), currentUser)
@@ -73,7 +76,8 @@ export default class ContributeController {
       session.flash('notice', i18n.t('messages.contribute.notices.existing', { id: result.id }))
       return response.redirect(`/contribute?from=${encodeURIComponent(result.id)}`)
     }
-    const notice: ImportNotice = result.kind === 'fetched' ? 'fetched' : result.reason
+    const notice: ImportNotice =
+      result.kind === 'fetched' ? (result.ownWords ? 'own-words' : 'fetched') : result.reason
     return view.render(
       'pages/contribute',
       await this.page(withAuthor(result.draft, currentUser), {

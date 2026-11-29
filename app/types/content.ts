@@ -34,6 +34,19 @@ export interface ExtraLayerFile {
   explanation: string
 }
 
+/**
+ * Under what terms a problem's statement is in the content repo (D-133):
+ * `own-words` when we wrote it, otherwise the license of the judge's text.
+ * `author` and `contest` come with a per-problem license (Kattis).
+ */
+export interface ProblemLicense {
+  id: LicenseId
+  author?: string
+  contest?: string
+}
+
+export type LicenseId = 'own-words' | 'cc-by-nc-sa-4.0' | 'codeforces' | 'cc-by-sa-3.0'
+
 export interface ProblemFile {
   schemaVersion: 1
   id: string
@@ -44,6 +57,7 @@ export interface ProblemFile {
   title: string
   source: string
   url: string
+  license: ProblemLicense
   difficulty: { tier: Tier; scale: string; value: string }
   summary: string
   constraints: { text: string; verified: boolean }
