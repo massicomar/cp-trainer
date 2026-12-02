@@ -5,6 +5,14 @@ import katex from 'katex'
  */
 const MATH = /\$\$([\s\S]+?)\$\$|\$((?:\\.|[^$\\\n])+?)\$/g
 
+/**
+ * LaTeX the judges use that KaTeX doesn't know. Kattis statements write text
+ * inside math with `\mbox{…}`; without this KaTeX paints `\mbox` red.
+ */
+const MACROS: Record<string, string> = {
+  '\\mbox': '\\text{#1}',
+}
+
 const ESCAPES: Record<string, string> = {
   '&': '&amp;',
   '<': '&lt;',
@@ -39,6 +47,8 @@ export function renderMathText(
       displayMode: display !== undefined,
       throwOnError: false,
       output: 'htmlAndMathml',
+      // a copy: KaTeX adds to the object it's given when a formula uses \gdef
+      macros: { ...MACROS },
     })
     last = match.index + source.length
   }

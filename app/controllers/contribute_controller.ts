@@ -8,13 +8,34 @@ import ProblemDraft from '#services/problem_draft'
 import StatementImport from '#services/statement_import'
 import type { ProblemFile } from '#types/content'
 
-/** Standard prompts for the DP layer presets on the contribute page. */
+/** Standard prompts for the layer presets on the contribute page (DP, binary search, segment tree). */
 const LAYER_PRESETS = {
   dpState: { key: 'dp-state', kind: 'dp-state', prompt: 'What should the DP state represent?' },
   dpTransition: {
     key: 'dp-transition',
     kind: 'dp-transition',
     prompt: 'Given that state, which transition is right?',
+  },
+  bsCheck: {
+    key: 'bs-check',
+    kind: 'bs-check',
+    prompt: 'You binary search the answer. Which technique checks one candidate value?',
+  },
+  bsLo: {
+    key: 'bs-lo',
+    kind: 'bs-bounds',
+    prompt: "What's lo (L), the low end of the range where the answer can be?",
+  },
+  bsHi: {
+    key: 'bs-hi',
+    kind: 'bs-bounds',
+    prompt: "What's hi (R), the high end of the range where the answer can be?",
+  },
+  nodeStores: { key: 'node-stores', kind: 'node-stores', prompt: 'What should each node store?' },
+  lazyTag: {
+    key: 'lazy-tag',
+    kind: 'lazy-tag',
+    prompt: "What's the lazy tag, the pending update a node keeps for its children?",
   },
 }
 
@@ -148,10 +169,9 @@ export default class ContributeController {
       })),
       problemIds: problems.map((p) => p.id),
       roles: ['intended', 'accepted', 'overkill'],
-      presets: {
-        dpState: JSON.stringify(LAYER_PRESETS.dpState),
-        dpTransition: JSON.stringify(LAYER_PRESETS.dpTransition),
-      },
+      presets: Object.fromEntries(
+        Object.entries(LAYER_PRESETS).map(([name, preset]) => [name, JSON.stringify(preset)])
+      ),
       repoUrl: contentConfig.repoUrl,
     }
   }

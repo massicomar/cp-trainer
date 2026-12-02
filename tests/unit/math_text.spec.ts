@@ -41,6 +41,12 @@ test.group('renderMathText', () => {
     assert.include(renderMathText('$\\frac{1}$'), 'katex-error')
   })
 
+  test('typesets \\mbox, which Kattis statements use', ({ assert }) => {
+    const html = renderMathText('each of the form $x\\ \\mbox{op}\\ y$')
+    assert.notInclude(html, '#cc0000')
+    assert.match(html, /<mtext>\s*op\s*<\/mtext>/) // the \ spaces join the text
+  })
+
   test('handles empty input', ({ assert }) => {
     assert.equal(renderMathText(''), '')
     assert.equal(renderMathText(null), '')

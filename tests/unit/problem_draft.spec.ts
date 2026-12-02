@@ -296,7 +296,13 @@ test.group('ProblemDraft', (group) => {
     const choices = await drafts.choices()
 
     assert.include(choices.sources, 'Codeforces')
-    assert.include(choices.kinds, 'dp-state')
+    assert.includeMembers(choices.kinds, [
+      'dp-state',
+      'bs-check',
+      'bs-bounds',
+      'node-stores',
+      'lazy-tag',
+    ])
     assert.deepEqual(choices.tiers, ['easy', 'medium', 'hard'])
   })
 })

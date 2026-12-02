@@ -62,6 +62,22 @@ test.group('Statement extractors', () => {
     assert.notInclude(problem.statement, '$$$')
   })
 
+  test('Codeforces, old statements: <sup> and <sub> become math', ({ assert }) => {
+    const html = `<div class="problem-statement"><div class="header"><div class="title">E. Old</div></div>
+      <div><p>Given a<sub>1</sub>, a<sub>2</sub>, ..., a<sub>n</sub>, print the sum of a<sub>i</sub><sup>2</sup>.</p>
+      <p>There are 2<sup>n</sup> values a<sub>1</sub>, ..., a<sub>2<sup>n</sup></sub>.</p></div>
+      <div class="input-specification"><div class="section-title">Input</div>
+      <p>The first line contains n (1 ≤ n ≤ 10<sup>5</sup>), the rest are up to 2·10<sup>9</sup>.</p></div></div>`
+    const problem = extractProblem('Codeforces', html)
+
+    assert.include(
+      problem.statement,
+      'Given $a_{1}$, $a_{2}$, ..., $a_{n}$, print the sum of $a_{i}^{2}$.'
+    )
+    assert.include(problem.statement, 'There are $2^{n}$ values $a_{1}$, ..., $a_{2^{n}}$.')
+    assert.include(problem.statement, '(1 ≤ n ≤ $10^{5}$), the rest are up to 2·$10^{9}$.')
+  })
+
   test('SPOJ: statement with Input / Output, example left out', async ({ assert }) => {
     const problem = extractProblem('SPOJ', await page('spoj'))
 

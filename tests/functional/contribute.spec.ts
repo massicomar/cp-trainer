@@ -80,6 +80,11 @@ test.group('Contribute page', (group) => {
     response.assertTextIncludes('Coin change')
     response.assertTextIncludes('<optgroup label="Dynamic Programming">')
     response.assertTextIncludes('Start with the id, title and summary')
+    // layer presets: DP, binary search, segment tree
+    response.assertTextIncludes('+ DP state layer')
+    response.assertTextIncludes('+ Binary search check layer')
+    response.assertTextIncludes('&quot;kind&quot;:&quot;bs-bounds&quot;')
+    response.assertTextIncludes('+ Lazy tag layer')
   })
 
   test('starts from an existing problem with ?from=', async ({ client, assert }) => {

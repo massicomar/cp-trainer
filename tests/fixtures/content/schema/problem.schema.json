@@ -216,7 +216,19 @@
       "properties": {
         "key": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
         "kind": {
-          "enum": ["dp-state", "dp-transition", "complexity", "observation", "node-stores", "trap", "custom"]
+          "description": "dp-state / dp-transition: DP problems. bs-check / bs-bounds: binary search on a value (the check, and lo or hi). node-stores / lazy-tag: segment trees and BITs. The rest: anything else.",
+          "enum": [
+            "dp-state",
+            "dp-transition",
+            "bs-check",
+            "bs-bounds",
+            "node-stores",
+            "lazy-tag",
+            "complexity",
+            "observation",
+            "trap",
+            "custom"
+          ]
         },
         "prompt": { "type": "string", "minLength": 1 },
         "options": {

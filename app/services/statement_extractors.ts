@@ -82,7 +82,48 @@ function inline(node: Node, pre = false): string {
   if (hasClass(node, 'math-inline')) return `$${math()}$` // CSES
   if (hasClass(node, 'math-display')) return `$$${math()}$$` // CSES
   if (hasClass(node, 'tex2jax_process')) return math() // Kattis: already $…$
-  return node.childNodes.map((child) => inline(child, pre)).join('')
+  return node.childNodes.reduce((text, child) => appendInline(text, child, pre), '')
+}
+
+/** Adds one inline node to the text before it; <sup> and <sub> become math (`withScript`). */
+function appendInline(before: string, node: Node, pre = false) {
+  if (isScript(node)) return withScript(before, scriptOp(node), scriptText(node).trim())
+  return before + inline(node, pre)
+}
+
+function isScript(node: Node): node is HTMLElement {
+  return isElement(node) && (tag(node) === 'sup' || tag(node) === 'sub')
+}
+
+function scriptOp(node: HTMLElement) {
+  return tag(node) === 'sup' ? '^' : '_'
+}
+
+/** A script's text, nested scripts included: the 2<sup>n</sup> inside a <sub> gives 2^{n}. */
+function scriptText(node: Node): string {
+  if (node.nodeType === TEXT) return node.text.replace(/\s+/g, ' ')
+  if (!isElement(node)) return ''
+  return node.childNodes.reduce(
+    (text, child) =>
+      isScript(child)
+        ? `${text}${scriptOp(child)}{${scriptText(child).trim()}}`
+        : text + scriptText(child),
+    ''
+  )
+}
+
+/**
+ * Old statements (Codeforces) write powers and indices in HTML: 10<sup>9</sup>,
+ * a<sub>i</sub>. Flattened, that reads "109", so the word right before becomes
+ * the base of a formula: $10^{9}$, $a_{i}$. A script right after a formula
+ * joins it: $a_{i}$ then <sup>2</sup> gives $a_{i}^{2}$.
+ */
+function withScript(before: string, op: '^' | '_', script: string) {
+  if (!script) return before
+  if (/\$[^$\s][^$]*\$$/.test(before)) return `${before.slice(0, -1)}${op}{${script}}$`
+  const base = /[A-Za-z0-9]+$/.exec(before)
+  if (!base) return `${before}$${op}{${script}}$`
+  return `${before.slice(0, base.index)}$${base[0]}${op}{${script}}$`
 }
 
 function tidy(text: string) {
@@ -110,7 +151,7 @@ function blocks(node: HTMLElement | Node[]): string[] {
 
   for (const child of nodes) {
     if (!isElement(child) || !BLOCK_TAGS.has(tag(child))) {
-      pending += inline(child)
+      pending = appendInline(pending, child)
       continue
     }
     flush()
